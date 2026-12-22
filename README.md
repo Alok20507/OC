@@ -1,6 +1,6 @@
 # OC Organic Revision
 
-A clean, monochrome multi-chapter workspace for organic chemistry revision, concept questions, and timed mock practice. Runs locally and on GitHub Pages (`alok20507.github.io/OC/`).
+A clean, monochrome multi-chapter workspace for organic chemistry revision, concept questions, and timed mock practice. Live on Vercel (`https://oc-organic-revision.vercel.app/`) and GitHub Pages (`https://alok20507.github.io/OC/`).
 
 ## Features
 - **Exact PDF-Order Revision:** One concept at a time with concept questions placed inline right below their concept, matching the source PDF page-by-page.
