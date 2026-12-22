@@ -1,20 +1,66 @@
 (function () {
   document.addEventListener('DOMContentLoaded', () => {
     HubStorage.initTheme();
+    HubStorage.wireSettingsDialog(() => renderDashboard());
     renderDashboard();
-    wireBackupButtons();
   });
+
+  function fmtDelta(val, unit = '', invertGood = false) {
+    if (val === 0) return `<span class="delta-flat">0${unit}</span>`;
+    const pos = val > 0;
+    const good = invertGood ? !pos : pos;
+    return `<span class="${good ? 'delta-pos' : 'delta-neg'}">${pos ? '+' : ''}${val}${unit}</span>`;
+  }
+
+  function buildTrendSVG(attempts) {
+    // Oldest -> newest
+    const pts = attempts.slice().reverse();
+    const w = 360, h = 116, padL = 32, padR = 16, padT = 16, padB = 24;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxPct = 100;
+
+    const coords = pts.map((a, i) => {
+      const x = pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+      const y = padT + plotH - (Math.max(0, Math.min(100, a.accuracy)) / maxPct) * plotH;
+      return { x, y, a, label: `#${i + 1}` };
+    });
+
+    const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    return `
+      <svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Accuracy trend across attempts" style="display:block;inline-size:100%;">
+        <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="var(--line-2)" stroke-width="1" />
+        <line x1="${padL}" y1="${padT + plotH / 2}" x2="${w - padR}" y2="${padT + plotH / 2}" stroke="var(--line-2)" stroke-dasharray="3 3" stroke-width="1" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1" />
+        <text x="${padL - 6}" y="${padT + 3}" text-anchor="end" font-size="9" fill="var(--ink-3)">100%</text>
+        <text x="${padL - 6}" y="${padT + plotH / 2 + 3}" text-anchor="end" font-size="9" fill="var(--ink-3)">50%</text>
+        <text x="${padL - 6}" y="${padT + plotH + 3}" text-anchor="end" font-size="9" fill="var(--ink-3)">0%</text>
+        ${coords.length > 1 ? `<path d="${linePath}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+        ${coords.map((c) => `
+          <g>
+            <circle cx="${c.x}" cy="${c.y}" r="4" fill="var(--ink)" stroke="var(--surface)" stroke-width="1.5">
+              <title>${c.label}: ${c.a.totalScore}/${c.a.maxScore} (${c.a.accuracy}%)</title>
+            </circle>
+            <text x="${c.x}" y="${h - 6}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${c.label}</text>
+          </g>
+        `).join('')}
+      </svg>
+    `;
+  }
 
   function renderDashboard() {
     const chapters = window.ORGANIC_HUB_CHAPTERS || [];
     const grid = document.getElementById('chaptersGrid');
+    const historyBody = document.getElementById('historyBody');
+    const quickActions = document.getElementById('quickActions');
+    const compSec = document.getElementById('comparisonSection');
     if (!grid) return;
 
-    let totalCQDone = 0;
-    let totalCQAll = 0;
-    let totalMocksTaken = 0;
-    let accSum = 0;
-    let accCount = 0;
+    let revDoneAll = 0, revTotalAll = 0, cqDoneAll = 0, cqTotalAll = 0;
+    let attemptsTotal = 0;
+    let historyRows = [];
+    let bestScoreText = '—';
+    let bestScoreSub = 'Best Mock Score';
 
     grid.innerHTML = '';
 
@@ -22,139 +68,204 @@
       const st = HubStorage.getChapterState(ch.id);
       const secDone = (st.completedSections || []).length;
       const cqDone = Object.keys(st.cqAttempts || {}).length;
-      const revPct = Math.round(((secDone + cqDone) / (ch.stats.topics + ch.stats.conceptQuestions)) * 100);
+      const bmCount = (st.bookmarks || []).length;
+      const revPct = Math.round((secDone / Math.max(1, ch.stats.topics)) * 100);
+      const hasWrong = st.lastTestResult && st.lastTestResult.details.some((d) => d.status !== 'correct');
+      const hasAttempt = (st.testHistory || []).length > 0;
+      const allRevised = secDone >= ch.stats.topics;
 
-      totalCQDone += cqDone;
-      totalCQAll += ch.stats.conceptQuestions;
-      totalMocksTaken += st.attemptsCount || 0;
-      if (st.bestAccuracy !== null && st.bestAccuracy !== undefined) {
-        accSum += st.bestAccuracy;
-        accCount += 1;
+      revDoneAll += secDone;
+      revTotalAll += ch.stats.topics;
+      cqDoneAll += cqDone;
+      cqTotalAll += ch.stats.conceptQuestions;
+      attemptsTotal += (st.testHistory || []).length;
+      if (st.bestScore !== null) {
+        bestScoreText = `${st.bestScore}/${ch.stats.maxMarks}`;
+        bestScoreSub = st.bestAccuracy !== null ? `Best · ${st.bestAccuracy}% acc` : 'Best Mock Score';
       }
 
-      const bestScoreTxt = st.bestScore !== null ? `${st.bestScore} / ${ch.stats.maxMarks}` : 'Not attempted';
-      const bestAccTxt = st.bestAccuracy !== null ? `${st.bestAccuracy}%` : '—';
+      const hist = st.testHistory || [];
+      hist.forEach((att, idx) => {
+        const prev = hist.slice(idx + 1).find((h) => h.isSubset === att.isSubset) || null;
+        historyRows.push({
+          chapter: ch,
+          attempt: att,
+          attemptNum: hist.length - idx,
+          delta: prev ? att.totalScore - prev.totalScore : null
+        });
+      });
 
-      const card = document.createElement('div');
+      const bestScoreTxt = st.bestScore !== null ? `${st.bestScore}/${ch.stats.maxMarks}` : '—';
+      const bestAccTxt = st.bestAccuracy !== null ? `${st.bestAccuracy}%` : '—';
+      const revBtnLabel = secDone === 0 ? 'Start Revision' : (allRevised ? 'Revise Again' : 'Continue Revision');
+
+      const card = document.createElement('article');
       card.className = 'chapter-card';
       card.innerHTML = `
-        <div class="ch-head">
-          <div>
-            <span class="ch-num">CHAPTER ${ch.number}</span>
-            <h2 class="ch-title">${ch.title}</h2>
-            <div class="ch-sub">${ch.subtitle}</div>
+        <div>
+          <div class="ch-meta-row">
+            <span class="eyebrow">Chapter ${ch.number}</span>
+            <span class="pill ${allRevised ? 'pill-ok' : ''}">${allRevised ? 'Revised' : `${secDone}/${ch.stats.topics} parts`}</span>
           </div>
-          <span class="tag">${ch.stats.topics} Topics</span>
+          <h3 class="ch-title">${ch.title}</h3>
+          <div class="ch-sub">${ch.subtitle}</div>
         </div>
         <p class="ch-desc">${ch.description}</p>
-        <div class="tag-row">
-          ${ch.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>Revision Progress</span>
+            <strong>${revPct}% · ${cqDone}/${ch.stats.conceptQuestions} C.Q.s</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="inline-size:${revPct}%"></div></div>
         </div>
-        <div>
-          <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:0.3rem;color:var(--text-light);">
-            <span>Revision &amp; C.Q. Progress</span>
-            <strong>${revPct}% (${cqDone}/${ch.stats.conceptQuestions} C.Q.s)</strong>
-          </div>
-          <div class="progress-bar-wrap">
-            <div class="progress-bar-fill" style="width:${revPct}%"></div>
-          </div>
-        </div>
-        <div class="ch-metrics">
-          <div class="ch-metric">
-            <strong>${ch.stats.conceptQuestions} C.Q.s</strong>
-            <span>In-Chapter PYQs</span>
-          </div>
-          <div class="ch-metric">
-            <strong>${bestScoreTxt}</strong>
-            <span>Best Mock Score</span>
-          </div>
-          <div class="ch-metric">
-            <strong>${bestAccTxt}</strong>
-            <span>Best Accuracy</span>
-          </div>
+        <div class="ch-stats-row">
+          <div class="ch-stat"><strong>${bestScoreTxt}</strong><span>Best Score</span></div>
+          <div class="ch-stat"><strong>${bestAccTxt}</strong><span>Best Accuracy</span></div>
+          <div class="ch-stat"><strong>${bmCount}</strong><span>★ Starred</span></div>
         </div>
         <div class="ch-actions">
-          <a class="btn btn-primary" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=revision">📖 Revise + 24 C.Q.s</a>
-          <a class="btn btn-green" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test">⏱️ 50Q JEE Test</a>
-          ${st.lastTestResult ? `<a class="btn" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=results">📊 Last Result</a>` : ''}
+          <a class="btn btn-primary" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=revision">${revBtnLabel}</a>
+          <a class="btn" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test${hasAttempt ? '&shuffle=1' : ''}">${hasAttempt ? 'Retest (Shuffled)' : `${ch.stats.mockQuestions}Q Test`}</a>
+          ${hasWrong ? `<a class="btn btn-sm" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test&retry=wrong">Retest Wrong</a>` : ''}
+          ${bmCount ? `<a class="btn btn-sm" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=revision&filter=saved">★ Saved (${bmCount})</a>` : ''}
+          ${st.lastTestResult ? `<a class="btn btn-sm" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=results">Analytics</a>` : ''}
+          ${secDone > 0 ? `<button type="button" class="btn btn-sm btn-ghost" data-reset-rev="${ch.id}">Reset Revision</button>` : ''}
         </div>
       `;
       grid.appendChild(card);
     });
 
-    // Plug-in future chapters placeholder card
-    const nextCard = document.createElement('div');
+    const nextCard = document.createElement('article');
     nextCard.className = 'chapter-card placeholder';
     nextCard.innerHTML = `
-      <span class="ch-num">NEXT CHAPTERS</span>
-      <h2 class="ch-title">+ Ready for Chapter 02, 03, ...</h2>
+      <span class="eyebrow">Chapter 02</span>
+      <h3 class="ch-title">Ready for GOC</h3>
       <p class="ch-desc">
-        This website is architected as a modular multi-chapter hub. When you share your next Organic Chemistry PDF
-        (e.g., <b>GOC</b>, <b>Isomerism</b>, <b>Hydrocarbons</b>, <b>Haloalkanes</b>), we only add:
-      </p>
-      <ul class="rev-bullets" style="margin:0;font-size:0.86rem;">
-        <li><code>data/ch02-&lt;topic&gt;.js</code> + <code>assets/ch02/</code></li>
-        <li>One chapter entry inside <code>data/chapters.js</code></li>
-      </ul>
-      <p class="ch-desc" style="font-size:0.83rem;color:var(--text-light);">
-        Zero changes needed to HTML, CSS, timers, JEE palette, or analytics!
+        Structured for multi-chapter growth. Add <code>data/ch02-goc.js</code>, <code>assets/ch02/</code>, and one entry in <code>data/chapters.js</code>.
       </p>
     `;
     grid.appendChild(nextCard);
 
-    // Update hero summary stats
-    document.getElementById('statChapters').textContent = chapters.length;
-    document.getElementById('statCQs').textContent = `${totalCQDone}/${totalCQAll}`;
-    document.getElementById('statAcc').textContent = accCount ? `${Math.round(accSum / accCount)}%` : (totalMocksTaken ? '0%' : '—');
-  }
-
-  function wireBackupButtons() {
-    const exportBtn = document.getElementById('exportProgressBtn');
-    const importBtn = document.getElementById('importProgressBtn');
-    const importInput = document.getElementById('importProgressFile');
-    const resetBtn = document.getElementById('resetProgressBtn');
-
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => {
-        const data = JSON.stringify(HubStorage.loadAll(), null, 2);
-        const blob = new Blob([data], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'organic-chem-hub-progress.json';
-        a.click();
-        URL.revokeObjectURL(url);
+    grid.querySelectorAll('[data-reset-rev]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const chId = btn.dataset.resetRev;
+        const ok = await HubStorage.confirmDialog({
+          title: 'Reset revision checkmarks?',
+          message: 'Your mock scores, stars, and test history stay saved. Only concept revision marks and position reset to Part 1.',
+          confirmLabel: 'Reset Revision'
+        });
+        if (!ok) return;
+        HubStorage.updateChapterState(chId, (s) => {
+          s.completedSections = [];
+          s.lastSectionIndex = 0;
+        });
+        HubStorage.showToast('Revision reset to Part 1');
+        renderDashboard();
       });
+    });
+
+    // Comparison & Trend Card (shows whenever >= 1 test completed on Ch 01)
+    if (compSec && chapters[0]) {
+      const ch = chapters[0];
+      const st = HubStorage.getChapterState(ch.id);
+      const hist = st.testHistory || [];
+      if (!hist.length) {
+        compSec.classList.add('hidden');
+      } else {
+        compSec.classList.remove('hidden');
+        const latest = hist[0];
+        const prev = hist.slice(1).find((h) => h.isSubset === latest.isSubset) || hist[1] || null;
+        const cmp = prev ? HubStorage.compareAttempts(latest, prev) : null;
+        compSec.innerHTML = `
+          <div class="compare-panel">
+            <div class="compare-head">
+              <div>
+                <div class="eyebrow">${ch.title} · Progress &amp; Comparison</div>
+                <h2>${cmp ? `Latest vs Previous Attempt` : `Attempt #1 Recorded — Take a 2nd Shuffled Retest to Compare`}</h2>
+              </div>
+              <a class="btn btn-sm btn-primary" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test&shuffle=1">Retest (Shuffled)</a>
+            </div>
+            <div class="compare-layout">
+              <div class="compare-metrics">
+                ${cmp ? `
+                  <div class="compare-tile"><strong>${fmtDelta(cmp.scoreDelta)}</strong><span>Score Δ (${prev.totalScore}→${latest.totalScore})</span></div>
+                  <div class="compare-tile"><strong>${fmtDelta(cmp.accDelta, '%')}</strong><span>Accuracy Δ</span></div>
+                  <div class="compare-tile"><strong>${fmtDelta(cmp.avgTimeDelta, 's', true)}</strong><span>Avg Time / Q</span></div>
+                  <div class="compare-tile"><strong class="delta-pos">${cmp.fixed.length}</strong><span>Fixed</span></div>
+                  <div class="compare-tile"><strong class="delta-neg">${cmp.regressed.length}</strong><span>Regressed</span></div>
+                  <div class="compare-tile"><strong>${cmp.stillWrong.length}</strong><span>Still Wrong</span></div>
+                ` : `
+                  <div class="compare-tile"><strong>${latest.totalScore}/${latest.maxScore}</strong><span>First Score</span></div>
+                  <div class="compare-tile"><strong>${latest.accuracy}%</strong><span>Accuracy</span></div>
+                  <div class="compare-tile"><strong>${HubStorage.formatTime(latest.totalSeconds)}</strong><span>Time Taken</span></div>
+                `}
+              </div>
+              <div class="trend-box">
+                <div class="eyebrow" style="margin-block-end:0.3rem;">Accuracy Trend</div>
+                ${buildTrendSVG(hist)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
     }
 
-    if (importBtn && importInput) {
-      importBtn.addEventListener('click', () => importInput.click());
-      importInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(reader.result);
-            if (!parsed || typeof parsed !== 'object' || !parsed.chapters) throw new Error('Invalid file');
-            HubStorage.saveAll(parsed);
-            renderDashboard();
-            alert('Progress imported successfully!');
-          } catch (err) {
-            alert('Could not import file — please choose a valid Organic Chemistry Hub JSON backup.');
-          }
-        };
-        reader.readAsText(file);
-      });
+    document.getElementById('statRevised').textContent = `${revDoneAll} / ${revTotalAll}`;
+    document.getElementById('statCQs').textContent = `${cqDoneAll} / ${cqTotalAll}`;
+    document.getElementById('statBestScore').textContent = bestScoreText;
+    document.getElementById('statBestScoreSub').textContent = bestScoreSub;
+    document.getElementById('statAttempts').textContent = String(attemptsTotal);
+    document.getElementById('chaptersCountLbl').textContent = `${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'} available`;
+
+    if (quickActions && chapters[0]) {
+      const ch = chapters[0];
+      const st = HubStorage.getChapterState(ch.id);
+      const secDone = (st.completedSections || []).length;
+      const hasAttempt = (st.testHistory || []).length > 0;
+      quickActions.innerHTML = `
+        <a class="btn btn-primary" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=revision">${secDone === 0 ? 'Begin Chapter 01' : 'Continue Revision'}</a>
+        <a class="btn" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test${hasAttempt ? '&shuffle=1' : ''}">${hasAttempt ? 'Retest (Shuffled)' : 'Start Mock Test'}</a>
+      `;
     }
 
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        if (confirm('Reset all saved revision checkmarks, C.Q. attempts, and mock test history?')) {
-          localStorage.removeItem(HubStorage.KEY);
-          renderDashboard();
-        }
-      });
+    historyRows.sort((a, b) => (b.attempt.timestamp || '').localeCompare(a.attempt.timestamp || ''));
+    if (!historyRows.length) {
+      historyBody.innerHTML = `<div class="empty-row">No tests completed yet. Complete your first mock test to unlock shuffled retests and side-by-side comparisons.</div>`;
+    } else {
+      historyBody.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Chapter</th>
+              <th>Mode</th>
+              <th>Date</th>
+              <th>Score</th>
+              <th>Δ Prev</th>
+              <th>Accuracy</th>
+              <th>Time</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${historyRows.slice(0, 20).map(({ chapter, attempt, attemptNum, delta }) => `
+              <tr>
+                <td class="muted">${attemptNum}</td>
+                <td><strong>${chapter.title}</strong></td>
+                <td><span class="pill">${attempt.isSubset ? 'Retry' : (attempt.wasShuffled ? 'Shuffled' : 'Original')}</span></td>
+                <td class="muted">${new Date(attempt.timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                <td><strong>${attempt.totalScore}</strong> / ${attempt.maxScore}</td>
+                <td>${delta !== null ? fmtDelta(delta) : '<span class="muted">—</span>'}</td>
+                <td>${attempt.accuracy}%</td>
+                <td>${HubStorage.formatTime(attempt.totalSeconds)}</td>
+                <td style="text-align:end;">
+                  <a class="btn btn-sm" href="chapter.html?ch=${encodeURIComponent(chapter.id)}&mode=results&attempt=${encodeURIComponent(attempt.attemptId || '')}">Review</a>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
     }
   }
 })();

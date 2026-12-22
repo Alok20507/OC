@@ -1,0 +1,9 @@
+{
+  "name": "oc-organic-revision-sync",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@neon/functions": "latest",
+    "pg": "^8.16.0"
+  }
+}

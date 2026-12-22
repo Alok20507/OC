@@ -1,196 +1,498 @@
 (function () {
-  function renderRevision(chapter, onStartTest) {
+  let chapter = null;
+  let cqById = {};
+  let currentIdx = 0;
+  let savedOnlyMode = false;
+  let onStartTestCb = null;
+
+  function renderSvg(key) {
+    return key && window.ChemSVG ? window.ChemSVG.get(key) : '';
+  }
+
+  function getSectionCQIds(sec) {
+    const ids = [];
+    (sec.blocks || []).forEach((b) => {
+      if (b.type === 'cq' && b.id != null) ids.push(b.id);
+    });
+    return ids;
+  }
+
+  function getUnansweredCQs(sec, st) {
+    const attempts = (st && st.cqAttempts) || {};
+    return getSectionCQIds(sec).filter((id) => attempts[id] === undefined);
+  }
+
+  function renderRevision(ch, onStartTest, options = {}) {
+    chapter = ch;
+    onStartTestCb = onStartTest;
+    cqById = {};
+    ch.conceptQuestions.forEach((c) => { cqById[c.id] = c; });
+
+    const st = HubStorage.getChapterState(ch.id);
+    currentIdx = Math.min(Math.max(0, st.lastSectionIndex || 0), ch.sections.length - 1);
+    savedOnlyMode = Boolean(options.savedOnly);
+
     const container = document.getElementById('revisionView');
     if (!container) return;
 
-    const cqById = {};
-    chapter.conceptQuestions.forEach(c => { cqById[c.id] = c; });
-    const st = HubStorage.getChapterState(chapter.id);
-
     container.innerHTML = `
-      <div class="revision-layout">
-        <aside class="toc-sidebar">
-          <div class="toc-title">
-            <span>Chapter Outline</span>
-            <span id="tocProgressText">0/${chapter.sections.length}</span>
+      <details class="mobile-toc" id="mobileToc">
+        <summary>
+          <span id="mobileTocLabel">Part ${currentIdx + 1} of ${ch.sections.length}</span>
+          <span class="eyebrow">Outline ▾</span>
+        </summary>
+        <ul class="toc-list" id="mobileTocList"></ul>
+      </details>
+
+      <div class="rev-layout">
+        <aside class="rev-rail" aria-label="Chapter concepts">
+          <div class="rail-head">
+            <span>Concepts</span>
+            <span id="railProgressTxt">0/${ch.sections.length}</span>
           </div>
-          <ul class="toc-list" id="tocList"></ul>
-          <hr style="border:none;border-top:1px solid var(--border);margin:0.85rem 0;">
-          <div style="font-size:0.8rem;color:var(--text-light);margin-bottom:0.5rem;">
-            C.Q.s Practiced: <strong id="cqProgressSide" style="color:var(--text);">0 / ${chapter.conceptQuestions.length}</strong>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:0.45rem;">
-            <button class="btn btn-sm" id="toggleBookmarksOnlyBtn">★ Bookmarked C.Q.s Only</button>
-            <button class="btn btn-green btn-sm" id="sideStartTestBtn">⏱️ Start 50Q JEE Test</button>
+          <ul class="toc-list" id="desktopTocList"></ul>
+          <div class="rail-footer">
+            <div class="rail-stat">C.Q.s solved: <strong id="railCQStat">0/${ch.conceptQuestions.length}</strong></div>
+            <button type="button" class="btn btn-sm ${savedOnlyMode ? 'btn-primary' : ''}" id="savedFilterBtn">
+              <span>★ Saved (<span id="savedCountTxt">${(st.bookmarks || []).length}</span>)</span>
+            </button>
+            <button type="button" class="btn btn-sm" id="railStartTestBtn">Start ${ch.mockQuestions.length}Q Test</button>
           </div>
         </aside>
-        <main id="revisionMain"></main>
+
+        <section class="rev-stage" id="revStage" aria-live="polite"></section>
       </div>
     `;
 
-    const tocList = document.getElementById('tocList');
-    const main = document.getElementById('revisionMain');
+    document.getElementById('savedFilterBtn').addEventListener('click', () => {
+      savedOnlyMode = !savedOnlyMode;
+      document.getElementById('savedFilterBtn').classList.toggle('btn-primary', savedOnlyMode);
+      renderStage();
+      renderOutline();
+    });
+    document.getElementById('railStartTestBtn').addEventListener('click', onStartTestCb);
 
-    chapter.sections.forEach((sec) => {
-      const isDone = (st.completedSections || []).includes(sec.id);
+    renderOutline();
+    renderStage();
+    updateProgressBar();
 
-      // Sidebar link
-      const li = document.createElement('li');
-      li.innerHTML = `
-        <a class="toc-link ${isDone ? 'done' : ''}" href="#${sec.id}" data-toc="${sec.id}">
-          <span>${sec.title}</span>
-          <span class="toc-check">${isDone ? '✓' : ''}</span>
-        </a>
-      `;
-      tocList.appendChild(li);
-
-      // Section card
-      const secEl = document.createElement('section');
-      secEl.className = 'rev-section';
-      secEl.id = sec.id;
-
-      let blocksHtml = '';
-      (sec.blocks || []).forEach((b) => {
-        if (b.type === 'bullets') {
-          if (b.title) blocksHtml += `<h3 style="margin:0.8rem 0 0.4rem;font-size:0.98rem;">${b.title}</h3>`;
-          blocksHtml += `<ul class="rev-bullets">${b.items.map(i => `<li>${i}</li>`).join('')}</ul>`;
-        } else if (b.type === 'formula') {
-          blocksHtml += `
-            <div class="formula-box">
-              ${b.label ? `<div class="formula-label">${b.label}</div>` : ''}
-              <div>${b.html}</div>
-            </div>`;
-        } else if (b.type === 'op') {
-          blocksHtml += `
-            <div class="op-box">
-              <div class="op-box-title">⚡ ${b.title}</div>
-              <div>${b.html}</div>
-            </div>`;
-        } else if (b.type === 'images') {
-          if (b.title) blocksHtml += `<h3 style="margin:0.9rem 0 0.4rem;font-size:0.96rem;">${b.title}</h3>`;
-          blocksHtml += `<div class="img-gallery">${b.items.map(im => `
-            <div class="chem-img-wrap">
-              <img src="${im.src}" alt="${im.caption || 'Structure'}" loading="lazy">
-              ${im.caption ? `<div class="chem-img-caption">${im.caption}</div>` : ''}
-            </div>
-          `).join('')}</div>`;
-        } else if (b.type === 'table') {
-          if (b.title) blocksHtml += `<h3 style="margin:0.9rem 0 0.4rem;font-size:0.96rem;">${b.title}</h3>`;
-          blocksHtml += `
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr>${b.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-                <tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
-              </table>
-            </div>`;
-        } else if (b.type === 'drills') {
-          if (b.title) blocksHtml += `<h3 style="margin:0.9rem 0 0.4rem;font-size:0.96rem;">✏️ ${b.title}</h3>`;
-          blocksHtml += `<div class="drills-grid">${b.items.map((d, di) => `
-            <div class="drill-card" id="drill-${sec.id}-${di}">
-              <div class="drill-prompt">${d.prompt}</div>
-              ${d.img ? `<div class="chem-img-wrap"><img src="${d.img}" alt="Drill structure" loading="lazy"></div>` : ''}
-              <button class="btn btn-sm drill-toggle" type="button">Reveal Answer</button>
-              <div class="drill-ans"><strong>Answer:</strong> ${d.answer}</div>
-            </div>
-          `).join('')}</div>`;
+    if (!window._ocRevKeyBound) {
+      window._ocRevKeyBound = true;
+      window.addEventListener('keydown', (e) => {
+        const view = document.getElementById('revisionView');
+        if (!view || view.classList.contains('hidden') || savedOnlyMode) return;
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(tag)) return;
+        if (document.querySelector('dialog[open]')) return;
+        if (e.key === 'ArrowRight' && chapter) {
+          advanceToNext();
+        } else if (e.key === 'ArrowLeft' && chapter && currentIdx > 0) {
+          goToSection(currentIdx - 1);
         }
       });
+    }
+  }
 
-      // Concept Questions embedded in this section
-      let cqsHtml = '';
-      (sec.cqs || []).forEach((cqId) => {
-        const cq = cqById[cqId];
-        if (!cq) return;
-        const savedChoice = st.cqAttempts && st.cqAttempts[cq.id] !== undefined ? st.cqAttempts[cq.id] : null;
-        const isBookmarked = (st.bookmarks || []).includes(cq.id);
-        cqsHtml += buildCQHtml(cq, savedChoice, isBookmarked);
-      });
+  function renderOutline() {
+    const st = HubStorage.getChapterState(chapter.id);
+    const done = new Set(st.completedSections || []);
 
-      secEl.innerHTML = `
-        <div class="rev-sec-header">
-          <h2>${sec.title}</h2>
-          <button class="btn btn-sm ${isDone ? 'btn-green' : ''} sec-done-btn" data-sec="${sec.id}">
-            ${isDone ? '✓ Revised' : 'Mark as Revised'}
+    const makeItems = () => chapter.sections.map((sec, i) => {
+      const isActive = !savedOnlyMode && i === currentIdx;
+      const isDone = done.has(sec.id);
+      return `
+        <li>
+          <button type="button" class="toc-btn ${isActive ? 'active' : ''}" data-go-sec="${i}">
+            <span class="toc-num">${String(i + 1).padStart(2, '0')}</span>
+            <span>${sec.shortTitle || sec.title}</span>
+            ${isDone ? `<span class="toc-check" aria-label="Revised">✓</span>` : ''}
           </button>
-        </div>
-        ${blocksHtml}
-        ${cqsHtml}
+        </li>
       `;
-      main.appendChild(secEl);
+    }).join('');
+
+    const html = makeItems();
+    const dList = document.getElementById('desktopTocList');
+    const mList = document.getElementById('mobileTocList');
+    if (dList) dList.innerHTML = html;
+    if (mList) mList.innerHTML = html;
+
+    document.querySelectorAll('[data-go-sec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.goSec);
+        // Gate jumping forward if current part has unanswered C.Q.s
+        if (!savedOnlyMode && target > currentIdx && !ensureCurrentCQsAnswered()) {
+          const det = document.getElementById('mobileToc');
+          if (det) det.open = false;
+          return;
+        }
+        savedOnlyMode = false;
+        const sf = document.getElementById('savedFilterBtn');
+        if (sf) sf.classList.remove('btn-primary');
+        goToSection(target);
+        const det = document.getElementById('mobileToc');
+        if (det) det.open = false;
+      });
     });
 
-    // End-of-revision Start Mock Test CTA Banner
-    const cta = document.createElement('div');
-    cta.className = 'start-test-banner';
-    cta.innerHTML = `
-      <h2>🎯 Revision &amp; All ${chapter.conceptQuestions.length} Concept Questions Complete!</h2>
-      <p>
-        Ready to test your mastery in the authentic <strong>${chapter.mockQuestions.length}-Question JEE CBT Engine</strong>?
-        Overall &amp; per-question stopwatches start automatically when you begin, with <strong>+4 / -1</strong> marking and full analytics at the end.
-      </p>
-      <button class="btn btn-green btn-lg" id="endStartTestBtn">🚀 Start ${chapter.mockQuestions.length}-Question JEE Mock Test &rarr;</button>
-    `;
-    main.appendChild(cta);
+    const rp = document.getElementById('railProgressTxt');
+    const rq = document.getElementById('railCQStat');
+    const sc = document.getElementById('savedCountTxt');
+    const ml = document.getElementById('mobileTocLabel');
+    if (rp) rp.textContent = `${done.size}/${chapter.sections.length}`;
+    if (rq) rq.textContent = `${Object.keys(st.cqAttempts || {}).length}/${chapter.conceptQuestions.length}`;
+    if (sc) sc.textContent = String((st.bookmarks || []).length);
+    if (ml) ml.textContent = savedOnlyMode
+      ? `★ Saved (${(st.bookmarks || []).length})`
+      : `Part ${currentIdx + 1} of ${chapter.sections.length}`;
+  }
 
-    // Wire events
-    main.querySelectorAll('.drill-toggle').forEach((btn) => {
+  function updateProgressBar() {
+    const fill = document.getElementById('revProgressFill');
+    if (!fill || !chapter) return;
+    const st = HubStorage.getChapterState(chapter.id);
+    const pct = Math.round(((st.completedSections || []).length / Math.max(1, chapter.sections.length)) * 100);
+    fill.style.inlineSize = `${pct}%`;
+  }
+
+  function goToSection(idx) {
+    currentIdx = Math.min(Math.max(0, idx), chapter.sections.length - 1);
+    HubStorage.updateChapterState(chapter.id, (s) => {
+      s.lastSectionIndex = currentIdx;
+    });
+    renderOutline();
+    renderStage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function ensureCurrentCQsAnswered() {
+    const curSec = chapter.sections[currentIdx];
+    const st = HubStorage.getChapterState(chapter.id);
+    const unanswered = getUnansweredCQs(curSec, st);
+    if (!unanswered.length) return true;
+
+    const firstId = unanswered[0];
+    const card = document.querySelector(`.q-card[data-cqid="${firstId}"]`);
+    if (card) {
+      card.classList.add('needs-answer');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => card.classList.remove('needs-answer'), 2200);
+    }
+    HubStorage.showToast(`Answer C.Q. ${firstId} before moving forward`);
+    return false;
+  }
+
+  function markSectionRevised(secId) {
+    let added = false;
+    HubStorage.updateChapterState(chapter.id, (s) => {
+      if (!s.completedSections.includes(secId)) {
+        s.completedSections.push(secId);
+        added = true;
+      }
+    });
+    updateProgressBar();
+    return added;
+  }
+
+  function advanceToNext() {
+    if (!ensureCurrentCQsAnswered()) return;
+    const curSec = chapter.sections[currentIdx];
+    const wasNew = markSectionRevised(curSec.id);
+    if (wasNew) {
+      HubStorage.showToast(`Part ${String(currentIdx + 1).padStart(2, '0')} marked revised`);
+    }
+    if (currentIdx < chapter.sections.length - 1) {
+      goToSection(currentIdx + 1);
+    } else {
+      renderOutline();
+      if (onStartTestCb) onStartTestCb();
+    }
+  }
+
+  function updateStepFooterGate() {
+    const sec = chapter.sections[currentIdx];
+    const st = HubStorage.getChapterState(chapter.id);
+    const cqIds = getSectionCQIds(sec);
+    const unanswered = getUnansweredCQs(sec, st);
+    const isLast = currentIdx === chapter.sections.length - 1;
+    const noteEl = document.getElementById('stepGateNote');
+    const nextBtn = document.getElementById('nextConceptBtn');
+
+    if (noteEl) {
+      if (unanswered.length > 0) {
+        noteEl.className = 'auto-mark-note inline-gate-note';
+        noteEl.textContent = `Answer ${unanswered.length} remaining C.Q.${unanswered.length > 1 ? 's' : ''} (${cqIds.length - unanswered.length}/${cqIds.length} done)`;
+      } else {
+        noteEl.className = 'auto-mark-note';
+        noteEl.textContent = isLast
+          ? 'Marks final concept & opens mock test'
+          : 'Moving next marks this concept revised';
+      }
+    }
+    if (nextBtn) {
+      nextBtn.textContent = unanswered.length > 0
+        ? `Answer C.Q. ${unanswered[0]} First`
+        : (isLast ? 'Finish & Start Mock Test →' : 'Next Concept →');
+    }
+  }
+
+  function renderStage() {
+    const stage = document.getElementById('revStage');
+    if (!stage) return;
+    const st = HubStorage.getChapterState(chapter.id);
+
+    if (savedOnlyMode) {
+      const savedIds = st.bookmarks || [];
+      const savedCqs = savedIds.map((id) => cqById[id]).filter(Boolean);
+      stage.innerHTML = `
+        <header class="concept-header">
+          <div class="concept-meta">
+            <span class="eyebrow">Starred</span>
+            <span class="pill">${savedCqs.length} saved</span>
+          </div>
+          <h1>Saved Concept Questions</h1>
+        </header>
+        ${savedCqs.length
+          ? savedCqs.map((cq) => buildCQCard(cq, st, false)).join('')
+          : `<div class="callout"><p class="setting-desc">No starred questions yet. Click the star icon on any question to save it here for quick revision.</p></div>`
+        }
+        <div class="step-nav">
+          <button type="button" class="btn" id="exitSavedBtn">← Back to Part ${currentIdx + 1}</button>
+          <button type="button" class="btn btn-primary" id="savedStartTestBtn">Start ${chapter.mockQuestions.length}Q Test</button>
+        </div>
+      `;
+      wireCQInteractions(stage);
+      document.getElementById('exitSavedBtn').addEventListener('click', () => {
+        savedOnlyMode = false;
+        document.getElementById('savedFilterBtn').classList.remove('btn-primary');
+        renderOutline();
+        renderStage();
+      });
+      document.getElementById('savedStartTestBtn').addEventListener('click', onStartTestCb);
+      return;
+    }
+
+    const sec = chapter.sections[currentIdx];
+    const isDone = (st.completedSections || []).includes(sec.id);
+    const total = chapter.sections.length;
+
+    let blocksHtml = '';
+    (sec.blocks || []).forEach((b) => {
+      if (b.type === 'bullets') {
+        if (b.title) blocksHtml += `<h3 class="rev-block-title">${b.title}</h3>`;
+        blocksHtml += `<ul class="rev-bullets">${b.items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+      } else if (b.type === 'formula') {
+        const inner = b.svg ? renderSvg(b.svg) : (b.html || '');
+        blocksHtml += `
+          <div class="callout">
+            ${b.label ? `<div class="callout-label">${b.label}</div>` : ''}
+            <div style="text-align:center;">${inner}</div>
+          </div>
+        `;
+      } else if (b.type === 'op') {
+        blocksHtml += `
+          <div class="callout emphasis">
+            <div class="callout-label">${b.title}</div>
+            <div>${b.html}</div>
+          </div>
+        `;
+      } else if (b.type === 'images') {
+        if (b.title) blocksHtml += `<h3 class="rev-block-title">${b.title}</h3>`;
+        const cls = b.items.length === 1 ? 'single' : (b.items.length === 2 ? 'pair' : '');
+        blocksHtml += `<div class="img-gallery ${cls}">${b.items.map((im) => `
+          <figure class="chem-frame">
+            <img class="chem-img" src="${im.src}" alt="${im.caption || 'Structure'}" />
+            ${im.caption ? `<figcaption class="chem-caption">${im.caption}</figcaption>` : ''}
+          </figure>
+        `).join('')}</div>`;
+      } else if (b.type === 'table') {
+        if (b.title) blocksHtml += `<h3 class="rev-block-title">${b.title}</h3>`;
+        blocksHtml += `
+          <div class="table-card" style="margin-block:0.5rem 1.35rem;">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr>${b.headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+                <tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (b.type === 'drills') {
+        if (b.title) blocksHtml += `<h3 class="rev-block-title">${b.title}</h3>`;
+        blocksHtml += `<div class="drills-grid">${b.items.map((d) => `
+          <div class="drill-card">
+            <div class="drill-prompt">${d.prompt}</div>
+            ${d.img ? `<div class="chem-frame"><img class="chem-img" src="${d.img}" alt="Structure" /></div>` : ''}
+            <div class="drill-footer">
+              <button type="button" class="btn btn-sm drill-toggle">Show Solution</button>
+            </div>
+            <div class="drill-ans">
+              <div>${d.answer}</div>
+              ${d.answerSvg ? `<div class="chem-frame">${renderSvg(d.answerSvg)}</div>` : ''}
+            </div>
+          </div>
+        `).join('')}</div>`;
+      } else if (b.type === 'svgGrid') {
+        if (b.title) blocksHtml += `<h3 class="rev-block-title">${b.title}</h3>`;
+        blocksHtml += `<div class="svg-ref-grid">${b.items.map((item) => `
+          <div class="svg-ref-card">
+            <div class="svg-ref-head">
+              <strong>${item.name}</strong>
+              <code>${item.formula}</code>
+            </div>
+            <div class="chem-frame">${renderSvg(item.svg)}</div>
+            <div class="svg-ref-rule">${item.rule}</div>
+          </div>
+        `).join('')}</div>`;
+      } else if (b.type === 'cq') {
+        const cq = cqById[b.id];
+        if (cq) blocksHtml += buildCQCard(cq, st, true);
+      }
+    });
+
+    stage.innerHTML = `
+      <article>
+        <header class="concept-header">
+          <div class="concept-meta">
+            <span class="eyebrow">Part ${String(currentIdx + 1).padStart(2, '0')} of ${String(total).padStart(2, '0')}</span>
+            ${sec.pdfPage ? `<span class="pill">${sec.pdfPage}</span>` : ''}
+            ${isDone ? `<span class="pill pill-ok">✓ Revised</span>` : ''}
+          </div>
+          <h1>${sec.title}</h1>
+        </header>
+
+        ${blocksHtml}
+
+        <nav class="step-nav" aria-label="Concept navigation">
+          <button type="button" class="btn" id="prevConceptBtn" ${currentIdx === 0 ? 'disabled' : ''}>
+            ← Previous
+          </button>
+          <div class="step-nav-meta">
+            <strong>${currentIdx + 1} / ${total}</strong>
+            <span class="auto-mark-note" id="stepGateNote"></span>
+          </div>
+          <button type="button" class="btn btn-primary" id="nextConceptBtn">Next Concept →</button>
+        </nav>
+      </article>
+    `;
+
+    stage.querySelectorAll('.drill-toggle').forEach((btn) => {
       btn.addEventListener('click', () => {
         const card = btn.closest('.drill-card');
-        card.classList.toggle('revealed');
-        btn.textContent = card.classList.contains('revealed') ? 'Hide Answer' : 'Reveal Answer';
+        const open = card.classList.toggle('open');
+        btn.textContent = open ? 'Hide Solution' : 'Show Solution';
       });
     });
 
-    main.querySelectorAll('.sec-done-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const secId = btn.dataset.sec;
-        const updated = HubStorage.updateChapterState(chapter.id, (s) => {
-          const idx = s.completedSections.indexOf(secId);
-          if (idx >= 0) s.completedSections.splice(idx, 1);
-          else s.completedSections.push(secId);
-        });
-        const nowDone = updated.completedSections.includes(secId);
-        btn.classList.toggle('btn-green', nowDone);
-        btn.textContent = nowDone ? '✓ Revised' : 'Mark as Revised';
-        const tocLink = tocList.querySelector(`[data-toc="${secId}"]`);
-        if (tocLink) {
-          tocLink.classList.toggle('done', nowDone);
-          tocLink.querySelector('.toc-check').textContent = nowDone ? '✓' : '';
-        }
-        updateSidebarCounts(chapter);
-      });
-    });
+    wireCQInteractions(stage);
+    updateStepFooterGate();
 
-    // Wire CQ options, Show Answer toggles, Reset, and Bookmarks
-    main.querySelectorAll('.cq-card').forEach((card) => {
+    document.getElementById('prevConceptBtn').addEventListener('click', () => {
+      if (currentIdx > 0) goToSection(currentIdx - 1);
+    });
+    document.getElementById('nextConceptBtn').addEventListener('click', advanceToNext);
+  }
+
+  function buildCQCard(cq, st, inline) {
+    const savedChoice = st.cqAttempts && st.cqAttempts[cq.id] !== undefined ? st.cqAttempts[cq.id] : null;
+    const isBookmarked = (st.bookmarks || []).includes(cq.id);
+    const hasImages = cq.options.some((o) => o.img || o.svg);
+
+    const optsHtml = cq.options.map((opt, idx) => {
+      let cls = '';
+      if (savedChoice !== null) {
+        if (idx === cq.answer) cls = 'correct';
+        else if (idx === savedChoice) cls = 'wrong';
+      }
+      return `
+        <button type="button" class="opt-btn ${cls}" data-opt="${idx}">
+          <span class="opt-key">${idx + 1}</span>
+          <span class="opt-body">
+            ${opt.img ? `<span class="opt-img-wrap"><img class="chem-img" src="${opt.img}" alt="Option ${idx + 1}" /></span>` : ''}
+            ${opt.svg ? `<span class="opt-img-wrap">${renderSvg(opt.svg)}</span>` : ''}
+            ${opt.text ? `<span>${opt.text}</span>` : ''}
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    const feedbackHtml = savedChoice === null
+      ? ''
+      : (savedChoice === cq.answer
+          ? `<span class="pill pill-ok">✓ Correct</span>`
+          : `<span class="pill pill-bad">✗ Answer: (${cq.answer + 1})</span>`);
+
+    const qMedia = cq.img
+      ? `<div class="q-media"><div class="chem-frame"><img class="chem-img" src="${cq.img}" alt="C.Q. ${cq.id} structure" /></div></div>`
+      : (cq.svg ? `<div class="q-media"><div class="chem-frame">${renderSvg(cq.svg)}</div></div>` : '');
+
+    return `
+      <div class="q-card ${inline ? 'inline-cq' : ''}" data-cqid="${cq.id}">
+        <div class="q-top">
+          <div class="q-top-left">
+            <span class="q-num-badge">C.Q. ${cq.id}</span>
+            ${cq.tag ? `<span class="pill">${cq.tag}</span>` : ''}
+            <span class="cq-fb">${feedbackHtml}</span>
+          </div>
+          <button type="button" class="star-btn cq-bookmark" aria-label="${isBookmarked ? 'Remove bookmark' : 'Save question'}" aria-pressed="${isBookmarked}" title="${isBookmarked ? 'Saved' : 'Save question'}">
+            ${HubStorage.starSvg(isBookmarked)}
+          </button>
+        </div>
+
+        <div class="q-stem">${cq.question}</div>
+        ${qMedia}
+
+        <div class="options-grid ${hasImages ? 'has-images' : ''}">${optsHtml}</div>
+
+        <div class="q-footer">
+          <button type="button" class="btn btn-sm cq-toggle-sol">Show Solution</button>
+          <button type="button" class="btn btn-sm btn-ghost cq-clear">Clear</button>
+        </div>
+
+        <div class="solution-box">
+          <div class="solution-head">
+            <span class="pill pill-solid">Answer (${cq.answer + 1})</span>
+          </div>
+          <div>${cq.explanation}</div>
+          ${cq.solutionSvg ? `<div class="solution-diagram">${renderSvg(cq.solutionSvg)}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function wireCQInteractions(scopeEl) {
+    scopeEl.querySelectorAll('.q-card[data-cqid]').forEach((card) => {
       const cqId = Number(card.dataset.cqid);
       const cq = cqById[cqId];
+      if (!cq) return;
 
-      card.querySelectorAll('.opt-btn').forEach((optBtn) => {
-        optBtn.addEventListener('click', () => {
-          const chosen = Number(optBtn.dataset.opt);
+      card.querySelectorAll('.opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = Number(btn.dataset.opt);
           HubStorage.updateChapterState(chapter.id, (s) => {
             s.cqAttempts[cqId] = chosen;
           });
-          applyCQSelectionState(card, cq, chosen);
-          updateSidebarCounts(chapter);
+          card.classList.remove('needs-answer');
+          applySelectionUI(card, cq, chosen);
+          renderOutline();
+          updateStepFooterGate();
         });
       });
 
-      const showAnsBtn = card.querySelector('.cq-show-ans');
-      const expBox = card.querySelector('.cq-explanation');
-      showAnsBtn.addEventListener('click', () => {
-        const open = expBox.classList.toggle('open');
-        showAnsBtn.textContent = open ? 'Hide Answer & Explanation' : 'Show Answer & Explanation';
+      const solBtn = card.querySelector('.cq-toggle-sol');
+      const solBox = card.querySelector('.solution-box');
+      solBtn.addEventListener('click', () => {
+        const open = solBox.classList.toggle('open');
+        solBtn.textContent = open ? 'Hide Solution' : 'Show Solution';
       });
 
-      const resetBtn = card.querySelector('.cq-reset');
-      resetBtn.addEventListener('click', () => {
+      card.querySelector('.cq-clear').addEventListener('click', () => {
         HubStorage.updateChapterState(chapter.id, (s) => {
           delete s.cqAttempts[cqId];
         });
-        applyCQSelectionState(card, cq, null);
-        updateSidebarCounts(chapter);
+        applySelectionUI(card, cq, null);
+        renderOutline();
+        updateStepFooterGate();
       });
 
       const bmBtn = card.querySelector('.cq-bookmark');
@@ -201,102 +503,29 @@
           else s.bookmarks.push(cqId);
         });
         const isBm = updated.bookmarks.includes(cqId);
-        bmBtn.textContent = isBm ? '★ Saved' : '☆ Save';
-        bmBtn.classList.toggle('btn-primary', isBm);
+        bmBtn.setAttribute('aria-pressed', String(isBm));
+        bmBtn.setAttribute('aria-label', isBm ? 'Remove bookmark' : 'Save question');
+        bmBtn.title = isBm ? 'Saved' : 'Save question';
+        bmBtn.innerHTML = HubStorage.starSvg(isBm);
+        renderOutline();
+        if (savedOnlyMode && !isBm) renderStage();
       });
     });
-
-    // Bookmark filter
-    let bmOnly = false;
-    const bmFilterBtn = document.getElementById('toggleBookmarksOnlyBtn');
-    bmFilterBtn.addEventListener('click', () => {
-      bmOnly = !bmOnly;
-      bmFilterBtn.classList.toggle('btn-primary', bmOnly);
-      const curSt = HubStorage.getChapterState(chapter.id);
-      main.querySelectorAll('.cq-card').forEach((c) => {
-        const id = Number(c.dataset.cqid);
-        c.classList.toggle('hidden', bmOnly && !(curSt.bookmarks || []).includes(id));
-      });
-    });
-
-    document.getElementById('sideStartTestBtn').addEventListener('click', onStartTest);
-    document.getElementById('endStartTestBtn').addEventListener('click', onStartTest);
-    updateSidebarCounts(chapter);
   }
 
-  function buildCQHtml(cq, savedChoice, isBookmarked) {
-    const letters = ['1', '2', '3', '4'];
-    const optsHtml = cq.options.map((opt, idx) => {
-      let cls = '';
-      if (savedChoice !== null) {
-        if (idx === cq.answer) cls = 'correct';
-        else if (idx === savedChoice && savedChoice !== cq.answer) cls = 'wrong';
-      }
-      return `
-        <button type="button" class="opt-btn ${cls}" data-opt="${idx}">
-          <span class="opt-letter">${letters[idx]}</span>
-          <span class="opt-content">
-            ${opt.img ? `<div class="chem-img-wrap"><img src="${opt.img}" alt="Option ${letters[idx]}" loading="lazy"></div>` : ''}
-            ${opt.text ? `<span>${opt.text}</span>` : ''}
-          </span>
-        </button>
-      `;
-    }).join('');
-
-    const feedbackTxt = savedChoice === null
-      ? ''
-      : (savedChoice === cq.answer
-          ? `<span class="status-badge ok">✓ Correct!</span>`
-          : `<span class="status-badge bad">✗ Incorrect — Correct option is (${cq.answer + 1})</span>`);
-
-    return `
-      <div class="cq-card" data-cqid="${cq.id}">
-        <div class="cq-top">
-          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-            <span class="cq-badge">C.Q. ${cq.id}</span>
-            ${cq.tag ? `<span class="tag tag-pyq">${cq.tag}</span>` : ''}
-            <span class="cq-feedback">${feedbackTxt}</span>
-          </div>
-          <button type="button" class="btn btn-sm ${isBookmarked ? 'btn-primary' : ''} cq-bookmark">
-            ${isBookmarked ? '★ Saved' : '☆ Save'}
-          </button>
-        </div>
-        <div class="cq-question">${cq.question}</div>
-        ${cq.img ? `<div class="chem-img-wrap" style="margin-bottom:0.75rem;"><img src="${cq.img}" alt="C.Q. ${cq.id} diagram" loading="lazy"></div>` : ''}
-        <div class="options-grid">${optsHtml}</div>
-        <div class="cq-footer">
-          <button type="button" class="btn btn-sm btn-primary cq-show-ans">Show Answer &amp; Explanation</button>
-          <button type="button" class="btn btn-sm btn-ghost cq-reset">Clear Choice</button>
-        </div>
-        <div class="cq-explanation">
-          <div class="cq-ans-pill">Correct Option: (${cq.answer + 1})</div>
-          <div>${cq.explanation}</div>
-        </div>
-      </div>
-    `;
-  }
-
-  function applyCQSelectionState(card, cq, chosen) {
+  function applySelectionUI(card, cq, chosen) {
     card.querySelectorAll('.opt-btn').forEach((btn) => {
       const idx = Number(btn.dataset.opt);
       btn.classList.remove('correct', 'wrong', 'selected');
       if (chosen !== null) {
         if (idx === cq.answer) btn.classList.add('correct');
-        else if (idx === chosen && chosen !== cq.answer) btn.classList.add('wrong');
+        else if (idx === chosen) btn.classList.add('wrong');
       }
     });
-    const fb = card.querySelector('.cq-feedback');
+    const fb = card.querySelector('.cq-fb');
     if (chosen === null) fb.innerHTML = '';
-    else if (chosen === cq.answer) fb.innerHTML = `<span class="status-badge ok">✓ Correct!</span>`;
-    else fb.innerHTML = `<span class="status-badge bad">✗ Incorrect — Correct option is (${cq.answer + 1})</span>`;
-  }
-
-  function updateSidebarCounts(chapter) {
-    const st = HubStorage.getChapterState(chapter.id);
-    const tEl = document.getElementById('tocProgressText');
-    const cEl = document.getElementById('cqProgressSide');
-    if (tEl) tEl.textContent = `${(st.completedSections || []).length}/${chapter.sections.length}`;
-    if (cEl) cEl.textContent = `${Object.keys(st.cqAttempts || {}).length} / ${chapter.conceptQuestions.length}`;
+    else if (chosen === cq.answer) fb.innerHTML = `<span class="pill pill-ok">✓ Correct</span>`;
+    else fb.innerHTML = `<span class="pill pill-bad">✗ Answer: (${cq.answer + 1})</span>`;
   }
 
   window.RevisionModule = { renderRevision };

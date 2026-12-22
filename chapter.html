@@ -1,50 +1,129 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chapter Workspace | Organic Chemistry Hub</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const s = localStorage.getItem('color-scheme');
+      if (s === 'light' || s === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (e) {}
+  </script>
+  <title>OC Organic Revision</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Ctext x='16' y='21' font-family='ui-monospace,monospace' font-size='13' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EOC%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div style="display:flex;align-items:center;gap:0.75rem;">
-        <a class="btn btn-sm" href="index.html">← All Chapters</a>
-        <div class="brand">
-          <div>
-            <span id="navChapterTitle">Loading Chapter...</span>
-            <span class="brand-sub" id="navChapterSub">Organic Chemistry Hub</span>
-          </div>
-        </div>
+      <div class="topbar-left">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">OC</span>
+          <span>OC Organic Revision</span>
+        </a>
+        <span class="header-divider" aria-hidden="true"></span>
+        <span class="chapter-crumb" id="navChapterTitle">Loading…</span>
       </div>
 
-      <nav class="nav-tabs" aria-label="Study Mode">
-        <button class="nav-tab active" data-mode="revision">📖 Revision + 24 C.Q.s</button>
-        <button class="nav-tab" data-mode="test">⏱️ 50Q JEE Mock Test</button>
-        <button class="nav-tab" data-mode="results">📊 Results &amp; Review</button>
+      <nav class="seg-nav" aria-label="Workspace mode">
+        <button type="button" class="seg-tab active" data-mode="revision">Revision</button>
+        <button type="button" class="seg-tab" data-mode="test">Mock Test</button>
+        <button type="button" class="seg-tab" data-mode="results">Results</button>
       </nav>
 
       <div class="topbar-actions">
-        <button class="btn btn-sm" id="themeToggle">🌙 Dark</button>
+        <button type="button" class="sync-status-pill" data-open-settings aria-label="Settings and Neon cloud sync">
+          <span class="sync-dot" data-sync-dot aria-hidden="true"></span>
+          <span data-sync-text>Local</span>
+        </button>
+        <button type="button" class="btn btn-sm" data-open-settings>Settings</button>
       </div>
+    </div>
+    <div class="rev-progress-strip" id="revProgressStrip" aria-hidden="true">
+      <div class="rev-progress-fill" id="revProgressFill"></div>
     </div>
   </header>
 
-  <div class="container">
-    <div id="loadingState" style="text-align:center;padding:3rem;color:var(--text-light);">
-      Loading chapter notes, structures, and questions...
+  <main class="container">
+    <div id="loadingState" style="text-align:center;padding:4rem 1rem;color:var(--ink-3);font-size:0.9rem;">
+      Loading chapter…
     </div>
 
     <div id="revisionView" class="hidden"></div>
     <div id="testView" class="hidden"></div>
     <div id="resultsView" class="hidden"></div>
-  </div>
+  </main>
+
+  <dialog id="settingsDialog" class="modal" closedby="any" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h1 id="settingsTitle">Settings &amp; Neon Sync</h1>
+      <form method="dialog">
+        <button class="btn btn-sm btn-ghost" value="close" aria-label="Close settings">Close</button>
+      </form>
+    </div>
+    <div class="modal-body">
+      <div class="setting-group">
+        <div class="setting-title">Appearance</div>
+        <div class="theme-seg" role="group" aria-label="Color scheme">
+          <button type="button" data-theme-opt="system">System</button>
+          <button type="button" data-theme-opt="light">Light</button>
+          <button type="button" data-theme-opt="dark">Dark</button>
+        </div>
+      </div>
+
+      <hr style="margin:0;" />
+
+      <div class="setting-group">
+        <div class="setting-title">Neon Cloud Sync (Mac &amp; Phone)</div>
+        <div id="neonSignedOut">
+          <form class="setting-group" onsubmit="return false">
+            <p class="setting-desc">
+              Sign in with your Neon sync account to keep Mac and phone progress in sync automatically.
+            </p>
+            <label class="field-label" for="neonUserInput">Username</label>
+            <input id="neonUserInput" class="field-input" type="text" autocomplete="username" placeholder="e.g. alok" />
+            <label class="field-label" for="neonPassInput">Password</label>
+            <input id="neonPassInput" class="field-input" type="password" autocomplete="current-password" placeholder="••••••" />
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm btn-primary" id="neonLoginBtn">Sign In</button>
+              <button type="button" class="btn btn-sm" id="neonRegisterBtn">Create Account</button>
+            </div>
+          </form>
+        </div>
+        <div id="neonSignedIn" class="hidden" style="display:flex;flex-direction:column;gap:0.65rem;">
+          <p class="setting-desc" id="neonAccountLbl" style="color:var(--ink-2);font-weight:500;"></p>
+          <div class="row-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="neonSyncNowBtn">Sync Now</button>
+            <button type="button" class="btn btn-sm" id="neonLogoutBtn">Sign Out</button>
+          </div>
+        </div>
+        <div class="sync-msg" id="syncStatusMsg"></div>
+      </div>
+
+      <hr style="margin:0;" />
+
+      <div class="setting-group">
+        <div class="setting-title">Backup &amp; Reset</div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm" id="exportProgressBtn">Export JSON</button>
+          <button type="button" class="btn btn-sm" id="importProgressBtn">Import JSON</button>
+          <input type="file" id="importProgressFile" accept="application/json" class="hidden" />
+          <button type="button" class="btn btn-sm btn-danger" id="resetProgressBtn">Reset Data</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <form method="dialog">
+        <button class="btn btn-sm btn-primary" value="done">Done</button>
+      </form>
+    </div>
+  </dialog>
 
   <script src="data/chapters.js"></script>
+  <script src="js/chem-svg.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/revision.js"></script>
   <script src="js/test-engine.js"></script>

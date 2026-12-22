@@ -1,61 +1,150 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Organic Chemistry Hub — Interactive Revision &amp; JEE Mock Tests</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const s = localStorage.getItem('color-scheme');
+      if (s === 'light' || s === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (e) {}
+  </script>
+  <title>OC Organic Revision</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Ctext x='16' y='21' font-family='ui-monospace,monospace' font-size='13' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EOC%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="index.html">
-        <div class="brand-badge">OC</div>
-        <div>
-          Organic Chemistry Hub
-          <span class="brand-sub">JEE / NEET Interactive Revision &amp; CBT Practice Suite</span>
-        </div>
-      </a>
+      <div class="topbar-left">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">OC</span>
+          <span>OC Organic Revision</span>
+        </a>
+      </div>
       <div class="topbar-actions">
-        <button class="btn btn-sm" id="exportProgressBtn" title="Download progress backup">⬇ Export JSON</button>
-        <button class="btn btn-sm" id="importProgressBtn" title="Restore progress backup">⬆ Import</button>
-        <input type="file" id="importProgressFile" accept="application/json" class="hidden" />
-        <button class="btn btn-sm" id="resetProgressBtn" title="Clear local progress">↺ Reset</button>
-        <button class="btn btn-sm" id="themeToggle">🌙 Dark</button>
+        <button type="button" class="sync-status-pill" data-open-settings aria-label="Settings and Neon cloud sync">
+          <span class="sync-dot" data-sync-dot aria-hidden="true"></span>
+          <span data-sync-text>Local</span>
+        </button>
+        <button type="button" class="btn btn-sm" data-open-settings>Settings</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section class="hero">
+    <section class="dash-hero">
       <div>
-        <h1>Master Organic Chemistry, Chapter by Chapter</h1>
-        <p>
-          Study crisp NCERT-verified notes, drill embedded PYQ Concept Questions with step-by-step explanations,
-          and test yourself in an authentic <strong>+4 / -1 JEE CBT Exam Simulator</strong> with per-question timing analytics.
-        </p>
+        <div class="dash-eyebrow">Dashboard</div>
+        <h1>OC Organic Revision</h1>
+        <p>Exact PDF flow, verified JEE Mains answers, shuffled retests, attempt comparisons, and Neon cloud sync.</p>
       </div>
-      <div class="hero-stats">
-        <div class="hero-stat">
-          <div class="val" id="statChapters">1</div>
-          <div class="lbl">Chapters</div>
-        </div>
-        <div class="hero-stat">
-          <div class="val" id="statCQs">0/24</div>
-          <div class="lbl">C.Q.s Done</div>
-        </div>
-        <div class="hero-stat">
-          <div class="val" id="statAcc">—</div>
-          <div class="lbl">Avg Accuracy</div>
-        </div>
+      <div class="quick-strip" style="margin:0;" id="quickActions"></div>
+    </section>
+
+    <section class="kpi-strip" aria-label="Progress summary">
+      <div class="kpi-cell">
+        <div class="kpi-val" id="statRevised">0 / 11</div>
+        <div class="kpi-lbl">Concepts Revised</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-val" id="statCQs">0 / 24</div>
+        <div class="kpi-lbl">Concept Questions</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-val" id="statBestScore">—</div>
+        <div class="kpi-lbl" id="statBestScoreSub">Best Mock Score</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-val" id="statAttempts">0</div>
+        <div class="kpi-lbl" id="statAttemptsSub">Tests Completed</div>
       </div>
     </section>
 
+    <div id="comparisonSection" class="hidden"></div>
+
+    <div class="section-head">
+      <h2>Chapters</h2>
+      <span id="chaptersCountLbl">1 chapter available</span>
+    </div>
     <section class="chapters-grid" id="chaptersGrid"></section>
+
+    <div class="section-head">
+      <h2>Test History</h2>
+      <span>Every attempt saved for review &amp; comparison</span>
+    </div>
+    <section class="table-card" id="historySection">
+      <div class="table-scroll" id="historyBody"></div>
+    </section>
   </main>
+
+  <dialog id="settingsDialog" class="modal" closedby="any" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h1 id="settingsTitle">Settings &amp; Neon Sync</h1>
+      <form method="dialog">
+        <button class="btn btn-sm btn-ghost" value="close" aria-label="Close settings">Close</button>
+      </form>
+    </div>
+    <div class="modal-body">
+      <div class="setting-group">
+        <div class="setting-title">Appearance</div>
+        <div class="theme-seg" role="group" aria-label="Color scheme">
+          <button type="button" data-theme-opt="system">System</button>
+          <button type="button" data-theme-opt="light">Light</button>
+          <button type="button" data-theme-opt="dark">Dark</button>
+        </div>
+      </div>
+
+      <hr style="margin:0;" />
+
+      <div class="setting-group">
+        <div class="setting-title">Neon Cloud Sync (Mac &amp; Phone)</div>
+        <div id="neonSignedOut">
+          <form class="setting-group" onsubmit="return false">
+            <p class="setting-desc">
+              Create a free sync account stored in your Neon Postgres database. Sign in on Mac and phone to auto-sync revision progress, stars, and test history.
+            </p>
+            <label class="field-label" for="neonUserInput">Username (3–32 chars)</label>
+            <input id="neonUserInput" class="field-input" type="text" autocomplete="username" placeholder="e.g. alok" />
+            <label class="field-label" for="neonPassInput">Password (6+ chars)</label>
+            <input id="neonPassInput" class="field-input" type="password" autocomplete="current-password" placeholder="••••••" />
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm btn-primary" id="neonLoginBtn">Sign In</button>
+              <button type="button" class="btn btn-sm" id="neonRegisterBtn">Create Account</button>
+            </div>
+          </form>
+        </div>
+        <div id="neonSignedIn" class="hidden" style="display:flex;flex-direction:column;gap:0.65rem;">
+          <p class="setting-desc" id="neonAccountLbl" style="color:var(--ink-2);font-weight:500;"></p>
+          <div class="row-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="neonSyncNowBtn">Sync Now</button>
+            <button type="button" class="btn btn-sm" id="neonLogoutBtn">Sign Out</button>
+          </div>
+        </div>
+        <div class="sync-msg" id="syncStatusMsg"></div>
+      </div>
+
+      <hr style="margin:0;" />
+
+      <div class="setting-group">
+        <div class="setting-title">Backup &amp; Reset</div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm" id="exportProgressBtn">Export JSON</button>
+          <button type="button" class="btn btn-sm" id="importProgressBtn">Import JSON</button>
+          <input type="file" id="importProgressFile" accept="application/json" class="hidden" />
+          <button type="button" class="btn btn-sm btn-danger" id="resetProgressBtn">Reset Data</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <form method="dialog">
+        <button class="btn btn-sm btn-primary" value="done">Done</button>
+      </form>
+    </div>
+  </dialog>
 
   <script src="data/chapters.js"></script>
   <script src="js/storage.js"></script>
