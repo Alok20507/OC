@@ -36,8 +36,7 @@ function ensureSchema() {
 }
 
 const ALLOWED_ORIGINS = new Set([
-  'https://oc-organic-revision.vercel.app',
-  'https://organicchemistry-liard.vercel.app',
+  'https://oc-revision.vercel.app',
   'https://alok20507.github.io'
 ]);
 
@@ -48,7 +47,7 @@ function getCorsHeaders(req) {
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
     origin === 'null';
   return {
-    'Access-Control-Allow-Origin': allowed ? origin : 'https://oc-organic-revision.vercel.app',
+    'Access-Control-Allow-Origin': allowed ? origin : 'https://oc-revision.vercel.app',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
