@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter Workspace | Organic Chemistry Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <a class="btn btn-sm" href="index.html">← All Chapters</a>
+        <div class="brand">
+          <div>
+            <span id="navChapterTitle">Loading Chapter...</span>
+            <span class="brand-sub" id="navChapterSub">Organic Chemistry Hub</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Study Mode">
+        <button class="nav-tab active" data-mode="revision">📖 Revision + 24 C.Q.s</button>
+        <button class="nav-tab" data-mode="test">⏱️ 50Q JEE Mock Test</button>
+        <button class="nav-tab" data-mode="results">📊 Results &amp; Review</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-sm" id="themeToggle">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="loadingState" style="text-align:center;padding:3rem;color:var(--text-light);">
+      Loading chapter notes, structures, and questions...
+    </div>
+
+    <div id="revisionView" class="hidden"></div>
+    <div id="testView" class="hidden"></div>
+    <div id="resultsView" class="hidden"></div>
+  </div>
+
+  <script src="data/chapters.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/revision.js"></script>
+  <script src="js/test-engine.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/chapter-app.js"></script>
+</body>
+</html>

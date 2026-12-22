@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organic Chemistry Hub — Interactive Revision &amp; JEE Mock Tests</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="brand-badge">OC</div>
+        <div>
+          Organic Chemistry Hub
+          <span class="brand-sub">JEE / NEET Interactive Revision &amp; CBT Practice Suite</span>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" id="exportProgressBtn" title="Download progress backup">⬇ Export JSON</button>
+        <button class="btn btn-sm" id="importProgressBtn" title="Restore progress backup">⬆ Import</button>
+        <input type="file" id="importProgressFile" accept="application/json" class="hidden" />
+        <button class="btn btn-sm" id="resetProgressBtn" title="Clear local progress">↺ Reset</button>
+        <button class="btn btn-sm" id="themeToggle">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Master Organic Chemistry, Chapter by Chapter</h1>
+        <p>
+          Study crisp NCERT-verified notes, drill embedded PYQ Concept Questions with step-by-step explanations,
+          and test yourself in an authentic <strong>+4 / -1 JEE CBT Exam Simulator</strong> with per-question timing analytics.
+        </p>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="val" id="statChapters">1</div>
+          <div class="lbl">Chapters</div>
+        </div>
+        <div class="hero-stat">
+          <div class="val" id="statCQs">0/24</div>
+          <div class="lbl">C.Q.s Done</div>
+        </div>
+        <div class="hero-stat">
+          <div class="val" id="statAcc">—</div>
+          <div class="lbl">Avg Accuracy</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapters-grid" id="chaptersGrid"></section>
+  </main>
+
+  <script src="data/chapters.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
