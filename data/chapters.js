@@ -14,5 +14,21 @@ window.ORGANIC_HUB_CHAPTERS = [
     },
     tags: ['Class 11', 'Foundation', 'PYQs'],
     accent: '#000000'
+  },
+  {
+    id: '02-goc',
+    number: '02',
+    title: 'General Organic Chemistry (GOC)',
+    subtitle: 'Class 11 · Organic Chemistry',
+    description: 'Bond cleavage, intermediates, I/R/H effects, aromaticity, dancing resonance, stability orders, HOC/RE/HOH, acidity, solubility & basicity.',
+    dataFile: 'data/ch02-goc.js',
+    stats: {
+      topics: 14,
+      conceptQuestions: 39,
+      mockQuestions: 50,
+      maxMarks: 200
+    },
+    tags: ['Class 11', 'High Weightage', 'PYQs'],
+    accent: '#000000'
   }
 ];

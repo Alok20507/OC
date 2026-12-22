@@ -80,8 +80,12 @@
       cqTotalAll += ch.stats.conceptQuestions;
       attemptsTotal += (st.testHistory || []).length;
       if (st.bestScore !== null) {
-        bestScoreText = `${st.bestScore}/${ch.stats.maxMarks}`;
-        bestScoreSub = st.bestAccuracy !== null ? `Best · ${st.bestAccuracy}% acc` : 'Best Mock Score';
+        const curBestPct = ch.stats.maxMarks ? st.bestScore / ch.stats.maxMarks : 0;
+        const prevBestPct = bestScoreText === '—' ? -1 : parseFloat(bestScoreText.split('/')[0]) / parseFloat(bestScoreText.split('/')[1]);
+        if (curBestPct >= prevBestPct) {
+          bestScoreText = `${st.bestScore}/${ch.stats.maxMarks}`;
+          bestScoreSub = `${ch.title.split('(')[0].trim()} · ${st.bestAccuracy ?? 0}% acc`;
+        }
       }
 
       const hist = st.testHistory || [];
@@ -138,10 +142,10 @@
     const nextCard = document.createElement('article');
     nextCard.className = 'chapter-card placeholder';
     nextCard.innerHTML = `
-      <span class="eyebrow">Chapter 02</span>
-      <h3 class="ch-title">Ready for GOC</h3>
+      <span class="eyebrow">Chapter 03</span>
+      <h3 class="ch-title">Ready for Chapter 03</h3>
       <p class="ch-desc">
-        Structured for multi-chapter growth. Add <code>data/ch02-goc.js</code>, <code>assets/ch02/</code>, and one entry in <code>data/chapters.js</code>.
+        Structured for multi-chapter growth. Add the next chapter data file, assets folder, and one entry in <code>data/chapters.js</code>.
       </p>
     `;
     grid.appendChild(nextCard);
@@ -164,14 +168,17 @@
       });
     });
 
-    // Comparison & Trend Card (shows whenever >= 1 test completed on Ch 01)
-    if (compSec && chapters[0]) {
-      const ch = chapters[0];
-      const st = HubStorage.getChapterState(ch.id);
-      const hist = st.testHistory || [];
-      if (!hist.length) {
+    // Comparison & Trend Card (shows latest attempted chapter across all chapters)
+    const latestAttemptCh = chapters
+      .map((ch) => ({ ch, hist: (HubStorage.getChapterState(ch.id).testHistory || []) }))
+      .filter((x) => x.hist.length > 0)
+      .sort((a, b) => (b.hist[0].timestamp || '').localeCompare(a.hist[0].timestamp || ''))[0];
+    if (compSec) {
+      if (!latestAttemptCh) {
         compSec.classList.add('hidden');
       } else {
+        const ch = latestAttemptCh.ch;
+        const hist = latestAttemptCh.hist;
         compSec.classList.remove('hidden');
         const latest = hist[0];
         const prev = hist.slice(1).find((h) => h.isSubset === latest.isSubset) || hist[1] || null;
@@ -217,14 +224,18 @@
     document.getElementById('statAttempts').textContent = String(attemptsTotal);
     document.getElementById('chaptersCountLbl').textContent = `${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'} available`;
 
-    if (quickActions && chapters[0]) {
-      const ch = chapters[0];
+    const continueCh = chapters.find((c) => {
+      const cs = HubStorage.getChapterState(c.id);
+      return (cs.completedSections || []).length < c.stats.topics;
+    }) || chapters[0];
+    if (quickActions && continueCh) {
+      const ch = continueCh;
       const st = HubStorage.getChapterState(ch.id);
       const secDone = (st.completedSections || []).length;
       const hasAttempt = (st.testHistory || []).length > 0;
       quickActions.innerHTML = `
-        <a class="btn btn-primary" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=revision">${secDone === 0 ? 'Begin Chapter 01' : 'Continue Revision'}</a>
-        <a class="btn" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test${hasAttempt ? '&shuffle=1' : ''}">${hasAttempt ? 'Retest (Shuffled)' : 'Start Mock Test'}</a>
+        <a class="btn btn-primary" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=revision">${secDone === 0 ? `Begin Chapter ${ch.number}` : `Continue Ch ${ch.number}`}</a>
+        <a class="btn" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test${hasAttempt ? '&shuffle=1' : ''}">${hasAttempt ? 'Retest (Shuffled)' : `${ch.stats.mockQuestions}Q Mock Test`}</a>
       `;
     }
 
