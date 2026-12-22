@@ -300,9 +300,10 @@
         if (b.title) blocksHtml += `<h3 class="rev-block-title">${b.title}</h3>`;
         const cls = b.items.length === 1 ? 'single' : (b.items.length === 2 ? 'pair' : '');
         blocksHtml += `<div class="img-gallery ${cls}">${b.items.map((im) => `
-          <figure class="chem-frame">
+          <figure class="chem-frame is-zoomable" title="Click to enlarge">
             <img class="chem-img" src="${im.src}" alt="${im.caption || 'Structure'}" />
             ${im.caption ? `<figcaption class="chem-caption">${im.caption}</figcaption>` : ''}
+            <span class="zoom-hint">⤢ Click to zoom</span>
           </figure>
         `).join('')}</div>`;
       } else if (b.type === 'table') {
@@ -319,16 +320,17 @@
         `;
       } else if (b.type === 'drills') {
         if (b.title) blocksHtml += `<h3 class="rev-block-title">${b.title}</h3>`;
-        blocksHtml += `<div class="drills-grid">${b.items.map((d) => `
-          <div class="drill-card">
+        const singleCls = b.items.length === 1 ? 'single' : '';
+        blocksHtml += `<div class="drills-grid ${singleCls}">${b.items.map((d) => `
+          <div class="drill-card ${d.img ? 'has-img' : ''}">
             <div class="drill-prompt">${d.prompt}</div>
-            ${d.img ? `<div class="chem-frame"><img class="chem-img" src="${d.img}" alt="Structure" /></div>` : ''}
+            ${d.img ? `<div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${d.img}" alt="Drill structure" /><span class="zoom-hint">⤢ Click to zoom</span></div>` : ''}
             <div class="drill-footer">
               <button type="button" class="btn btn-sm drill-toggle">Show Solution</button>
             </div>
             <div class="drill-ans">
               <div>${d.answer}</div>
-              ${d.answerSvg ? `<div class="chem-frame">${renderSvg(d.answerSvg)}</div>` : ''}
+              ${d.answerSvg ? `<div class="chem-frame is-zoomable" title="Click to enlarge">${renderSvg(d.answerSvg)}</div>` : ''}
             </div>
           </div>
         `).join('')}</div>`;
@@ -423,8 +425,8 @@
           : `<span class="pill pill-bad">✗ Answer: (${cq.answer + 1})</span>`);
 
     const qMedia = cq.img
-      ? `<div class="q-media"><div class="chem-frame"><img class="chem-img" src="${cq.img}" alt="C.Q. ${cq.id} structure" /></div></div>`
-      : (cq.svg ? `<div class="q-media"><div class="chem-frame">${renderSvg(cq.svg)}</div></div>` : '');
+      ? `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${cq.img}" alt="C.Q. ${cq.id} structure" /><span class="zoom-hint">⤢ Click to zoom</span></div></div>`
+      : (cq.svg ? `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge">${renderSvg(cq.svg)}<span class="zoom-hint">⤢ Click to zoom</span></div></div>` : '');
 
     return `
       <div class="q-card ${inline ? 'inline-cq' : ''}" data-cqid="${cq.id}">

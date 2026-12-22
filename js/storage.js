@@ -532,6 +532,7 @@
     }
 
     updateSyncIndicators();
+    initImageZoom();
 
     // Silent background pull on page load if signed in
     if (getAuth().token) {
@@ -539,6 +540,110 @@
         if (onDataChange) onDataChange();
       }).catch(() => {});
     }
+  }
+
+  /* ── Click-to-Zoom Figure Viewer (works across Revision, Mock Test & Results) ── */
+  let zoomDlg = null;
+  let zoomScale = 1;
+
+  function ensureZoomDialog() {
+    if (zoomDlg) return zoomDlg;
+    const d = document.createElement('dialog');
+    d.className = 'zoom-modal';
+    d.setAttribute('aria-label', 'Enlarged chemical figure');
+    d.innerHTML = `
+      <div class="zoom-head">
+        <span class="zoom-title" id="zoomTitle">Figure View</span>
+        <div class="zoom-controls">
+          <button type="button" class="btn btn-sm btn-icon" id="zoomOutBtn" aria-label="Zoom out">−</button>
+          <button type="button" class="btn btn-sm" id="zoomFitBtn" aria-label="Reset zoom">100%</button>
+          <button type="button" class="btn btn-sm btn-icon" id="zoomInBtn" aria-label="Zoom in">+</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="zoomCloseBtn" aria-label="Close zoom">Close</button>
+        </div>
+      </div>
+      <div class="zoom-stage">
+        <div class="zoom-stage-inner" id="zoomInner"></div>
+      </div>
+    `;
+    document.body.appendChild(d);
+
+    const inner = d.querySelector('#zoomInner');
+    const fitBtn = d.querySelector('#zoomFitBtn');
+    const applyScale = () => {
+      inner.style.transform = `scale(${zoomScale})`;
+      fitBtn.textContent = `${Math.round(zoomScale * 100)}%`;
+    };
+    d.querySelector('#zoomInBtn').addEventListener('click', () => {
+      zoomScale = Math.min(3, +(zoomScale + 0.25).toFixed(2));
+      applyScale();
+    });
+    d.querySelector('#zoomOutBtn').addEventListener('click', () => {
+      zoomScale = Math.max(0.5, +(zoomScale - 0.25).toFixed(2));
+      applyScale();
+    });
+    d.querySelector('#zoomFitBtn').addEventListener('click', () => {
+      zoomScale = 1;
+      applyScale();
+    });
+    d.querySelector('#zoomCloseBtn').addEventListener('click', () => d.close());
+    d.addEventListener('click', (e) => {
+      if (e.target === d) d.close();
+    });
+    zoomDlg = d;
+    return d;
+  }
+
+  function openImageZoom(el, title) {
+    const d = ensureZoomDialog();
+    const inner = d.querySelector('#zoomInner');
+    const titleEl = d.querySelector('#zoomTitle');
+    const fitBtn = d.querySelector('#zoomFitBtn');
+    zoomScale = 1;
+    inner.style.transform = 'scale(1)';
+    fitBtn.textContent = '100%';
+    titleEl.textContent = title || 'Chemical Figure';
+    inner.innerHTML = '';
+
+    if (el.tagName === 'IMG') {
+      const clone = document.createElement('img');
+      clone.src = el.currentSrc || el.src;
+      clone.alt = el.alt || title || 'Enlarged structure';
+      inner.appendChild(clone);
+    } else if (el.tagName && el.tagName.toLowerCase() === 'svg') {
+      const clone = el.cloneNode(true);
+      clone.removeAttribute('width');
+      clone.removeAttribute('height');
+      inner.appendChild(clone);
+    } else {
+      return;
+    }
+    if (typeof d.showModal === 'function') d.showModal();
+  }
+
+  let zoomWired = false;
+  function initImageZoom() {
+    if (zoomWired) return;
+    zoomWired = true;
+    document.addEventListener('click', (e) => {
+      // Never intercept option selection buttons in MCQs
+      if (e.target.closest('.opt-btn')) return;
+
+      const frame = e.target.closest('.chem-frame, .solution-diagram, .callout');
+      if (!frame) return;
+
+      const media = e.target.closest('.chem-img, .chem-svg')
+        || (e.target.closest('.chem-frame') && frame.querySelector('.chem-img, .chem-svg'));
+      if (!media) return;
+
+      // Ignore tiny icons or dashboard trend SVG
+      if (media.tagName.toLowerCase() === 'svg' && !media.classList.contains('chem-svg')) return;
+
+      const caption = frame.querySelector('.chem-caption, .callout-label')?.textContent?.trim()
+        || media.getAttribute('alt')
+        || media.getAttribute('aria-label')
+        || 'Chemical Figure';
+      openImageZoom(media, caption);
+    });
   }
 
   window.HubStorage = {
@@ -562,6 +667,8 @@
     showToast,
     starSvg,
     confirmDialog,
-    wireSettingsDialog
+    wireSettingsDialog,
+    openImageZoom,
+    initImageZoom
   };
 })();

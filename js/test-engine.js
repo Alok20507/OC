@@ -268,12 +268,13 @@
 
     let mediaHtml = '';
     if (q.img) {
-      mediaHtml = `<div class="q-media"><div class="chem-frame"><img class="chem-img" src="${q.img}" alt="Q${q.id} structure" /></div></div>`;
+      mediaHtml = `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${q.img}" alt="Q${q.id} structure" /><span class="zoom-hint">⤢ Click to zoom</span></div></div>`;
     } else if (q.imgs && q.imgs.length) {
-      mediaHtml = `<div class="img-gallery pair" style="max-inline-size:520px;">${q.imgs.map((im) => `
-        <figure class="chem-frame">
+      mediaHtml = `<div class="img-gallery pair">${q.imgs.map((im) => `
+        <figure class="chem-frame is-zoomable" title="Click to enlarge">
           <img class="chem-img" src="${im.src}" alt="${im.caption || ''}" />
           ${im.caption ? `<figcaption class="chem-caption">${im.caption}</figcaption>` : ''}
+          <span class="zoom-hint">⤢ Click to zoom</span>
         </figure>
       `).join('')}</div>`;
     }
