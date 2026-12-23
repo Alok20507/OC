@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Organic Chemistry revision dashboard with concept-by-concept notes, verified JEE solutions, timed mock tests, and progress analytics." />
   <script>
     try {
       const s = localStorage.getItem('color-scheme');
@@ -12,55 +13,81 @@
       }
     } catch (e) {}
   </script>
-  <title>OC Organic Revision</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Ctext x='16' y='21' font-family='ui-monospace,monospace' font-size='13' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EOC%3C/text%3E%3C/svg%3E" />
+  <title>Organic Revision — Study Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Ctext x='16' y='21' font-family='-apple-system,sans-serif' font-size='13' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EOC%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="topbar-left">
-        <a class="brand" href="index.html">
+        <a class="brand" href="index.html" aria-label="Organic Revision Home">
           <span class="brand-mark" aria-hidden="true">OC</span>
-          <span>OC Organic Revision</span>
+          <span>Organic Revision</span>
         </a>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="sync-status-pill" data-open-settings aria-label="Settings and Neon cloud sync">
+        <button type="button" class="sync-status-pill" data-open-settings aria-label="Cloud sync status and settings">
           <span class="sync-dot" data-sync-dot aria-hidden="true"></span>
           <span data-sync-text>Local</span>
         </button>
-        <button type="button" class="btn btn-sm" data-open-settings>Settings</button>
+        <button type="button" class="btn-icon-circle" id="quickThemeBtn" data-toggle-theme aria-label="Toggle light or dark appearance" title="Toggle appearance">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button type="button" class="btn btn-sm" data-open-settings aria-label="Open settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main class="container">
     <section class="dash-hero">
-      <div>
-        <div class="dash-eyebrow">Dashboard</div>
-        <h1>OC Organic Revision</h1>
-        <p>Exact PDF flow, verified JEE Mains answers, shuffled retests, attempt comparisons, and Neon cloud sync.</p>
+      <div class="dash-hero-copy">
+        <div class="dash-eyebrow">Class 11 · Study Workspace</div>
+        <h1>Organic Chemistry</h1>
+        <p>Focused concept revision, verified JEE solutions, and timed mock practice with attempt comparisons.</p>
       </div>
-      <div class="quick-strip" style="margin:0;" id="quickActions"></div>
+      <div class="quick-strip" id="quickActions"></div>
     </section>
 
     <section class="kpi-strip" aria-label="Progress summary">
       <div class="kpi-cell">
-        <div class="kpi-val" id="statRevised">0 / 11</div>
-        <div class="kpi-lbl">Concepts Revised</div>
+        <div class="kpi-head">
+          <span class="kpi-lbl">Concepts Revised</span>
+          <span class="kpi-dot" style="--dot-c:var(--accent);" aria-hidden="true"></span>
+        </div>
+        <div class="kpi-val" id="statRevised">0 <span class="kpi-denom">/ 39</span></div>
+        <div class="kpi-sub" id="statRevisedSub">0% complete across chapters</div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-val" id="statCQs">0 / 24</div>
-        <div class="kpi-lbl">Concept Questions</div>
+        <div class="kpi-head">
+          <span class="kpi-lbl">Concept Checks</span>
+          <span class="kpi-dot" style="--dot-c:var(--ch2);" aria-hidden="true"></span>
+        </div>
+        <div class="kpi-val" id="statCQs">0 <span class="kpi-denom">/ 106</span></div>
+        <div class="kpi-sub" id="statCQsSub">Inline practice questions</div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-val" id="statBestScore">—</div>
-        <div class="kpi-lbl" id="statBestScoreSub">Best Mock Score</div>
+        <div class="kpi-head">
+          <span class="kpi-lbl">Best Mock Score</span>
+          <span class="kpi-dot" style="--dot-c:var(--ok);" aria-hidden="true"></span>
+        </div>
+        <div class="kpi-val is-empty" id="statBestScore">—</div>
+        <div class="kpi-sub" id="statBestScoreSub">No attempts yet</div>
       </div>
       <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-lbl">Tests Completed</span>
+          <span class="kpi-dot" style="--dot-c:var(--star);" aria-hidden="true"></span>
+        </div>
         <div class="kpi-val" id="statAttempts">0</div>
-        <div class="kpi-lbl" id="statAttemptsSub">Tests Completed</div>
+        <div class="kpi-sub" id="statAttemptsSub">Full mocks &amp; retries</div>
       </div>
     </section>
 
@@ -68,13 +95,13 @@
 
     <div class="section-head">
       <h2>Chapters</h2>
-      <span id="chaptersCountLbl">1 chapter available</span>
+      <span id="chaptersCountLbl">3 chapters available</span>
     </div>
     <section class="chapters-grid" id="chaptersGrid"></section>
 
     <div class="section-head">
       <h2>Test History</h2>
-      <span>Every attempt saved for review &amp; comparison</span>
+      <span>Saved attempts for review &amp; comparison</span>
     </div>
     <section class="table-card" id="historySection">
       <div class="table-scroll" id="historyBody"></div>
@@ -83,7 +110,7 @@
 
   <dialog id="settingsDialog" class="modal" closedby="any" aria-labelledby="settingsTitle">
     <div class="modal-head">
-      <h1 id="settingsTitle">Settings &amp; Neon Sync</h1>
+      <h2 id="settingsTitle">Settings</h2>
       <form method="dialog">
         <button class="btn btn-sm btn-ghost" value="close" aria-label="Close settings">Close</button>
       </form>
@@ -98,18 +125,18 @@
         </div>
       </div>
 
-      <hr style="margin:0;" />
+      <hr class="modal-rule" />
 
       <div class="setting-group">
-        <div class="setting-title">Neon Cloud Sync (Mac &amp; Phone)</div>
+        <div class="setting-title">Cloud Sync</div>
         <div id="neonSignedOut">
           <form class="setting-group" onsubmit="return false">
             <p class="setting-desc">
-              Create a free sync account stored in your Neon Postgres database. Sign in on Mac and phone to auto-sync revision progress, stars, and test history.
+              Sign in or create an account to keep revision progress, starred questions, and test history synced across devices.
             </p>
-            <label class="field-label" for="neonUserInput">Username (3–32 chars)</label>
+            <label class="field-label" for="neonUserInput">Username (3–32 characters)</label>
             <input id="neonUserInput" class="field-input" type="text" autocomplete="username" placeholder="e.g. alok" />
-            <label class="field-label" for="neonPassInput">Password (6+ chars)</label>
+            <label class="field-label" for="neonPassInput">Password (6+ characters)</label>
             <input id="neonPassInput" class="field-input" type="password" autocomplete="current-password" placeholder="••••••" />
             <div class="row-actions">
               <button type="button" class="btn btn-sm btn-primary" id="neonLoginBtn">Sign In</button>
@@ -117,8 +144,8 @@
             </div>
           </form>
         </div>
-        <div id="neonSignedIn" class="hidden" style="display:flex;flex-direction:column;gap:0.65rem;">
-          <p class="setting-desc" id="neonAccountLbl" style="color:var(--ink-2);font-weight:500;"></p>
+        <div id="neonSignedIn" class="hidden signed-in-stack">
+          <p class="setting-desc account-lbl" id="neonAccountLbl"></p>
           <div class="row-actions">
             <button type="button" class="btn btn-sm btn-primary" id="neonSyncNowBtn">Sync Now</button>
             <button type="button" class="btn btn-sm" id="neonLogoutBtn">Sign Out</button>
@@ -127,13 +154,13 @@
         <div class="sync-msg" id="syncStatusMsg"></div>
       </div>
 
-      <hr style="margin:0;" />
+      <hr class="modal-rule" />
 
       <div class="setting-group">
-        <div class="setting-title">Backup &amp; Reset</div>
+        <div class="setting-title">Data &amp; Backup</div>
         <div class="row-actions">
-          <button type="button" class="btn btn-sm" id="exportProgressBtn">Export JSON</button>
-          <button type="button" class="btn btn-sm" id="importProgressBtn">Import JSON</button>
+          <button type="button" class="btn btn-sm" id="exportProgressBtn">Export Backup</button>
+          <button type="button" class="btn btn-sm" id="importProgressBtn">Import Backup</button>
           <input type="file" id="importProgressFile" accept="application/json" class="hidden" />
           <button type="button" class="btn btn-sm btn-danger" id="resetProgressBtn">Reset Data</button>
         </div>

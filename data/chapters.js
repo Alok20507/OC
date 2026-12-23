@@ -13,7 +13,7 @@ window.ORGANIC_HUB_CHAPTERS = [
       maxMarks: 200
     },
     tags: ['Class 11', 'Foundation', 'PYQs'],
-    accent: '#000000'
+    accent: '#0071e3'
   },
   {
     id: '02-goc',
@@ -29,7 +29,7 @@ window.ORGANIC_HUB_CHAPTERS = [
       maxMarks: 200
     },
     tags: ['Class 11', 'High Weightage', 'PYQs'],
-    accent: '#000000'
+    accent: '#007a8f'
   },
   {
     id: '03-isomerism',
@@ -45,6 +45,6 @@ window.ORGANIC_HUB_CHAPTERS = [
       maxMarks: 200
     },
     tags: ['Class 11', 'High Weightage', 'PYQs'],
-    accent: '#000000'
+    accent: '#248a3d'
   }
 ];

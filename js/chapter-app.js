@@ -41,7 +41,7 @@
 
   function bootChapter(initialMode, params) {
     document.getElementById('loadingState').classList.add('hidden');
-    document.title = `Ch ${currentChapter.number}: ${currentChapter.title} — OC Organic Revision`;
+    document.title = `Ch ${currentChapter.number}: ${currentChapter.title} — Organic Revision`;
     document.getElementById('navChapterTitle').textContent = `Ch ${currentChapter.number} · ${currentChapter.title}`;
 
     const savedOnly = params.get('filter') === 'saved';

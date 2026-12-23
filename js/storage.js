@@ -176,8 +176,17 @@
     });
   }
 
+  function toggleThemePreference() {
+    const cur = getThemePreference();
+    const isDarkNow = cur === 'dark' || (cur === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    applyThemePreference(isDarkNow ? 'light' : 'dark');
+  }
+
   function initTheme() {
     applyThemePreference(getThemePreference());
+    document.querySelectorAll('[data-toggle-theme]').forEach((btn) => {
+      btn.addEventListener('click', toggleThemePreference);
+    });
     window.addEventListener('storage', (e) => {
       if (e.key === THEME_KEY) applyThemePreference(getThemePreference());
     });
@@ -398,8 +407,8 @@
       if (msgEl) {
         msgEl.className = 'sync-msg';
         msgEl.textContent = ok
-          ? 'Auto-sync to Neon Postgres is active on this device.'
-          : 'Sign in once on Mac and phone to sync automatically.';
+          ? 'Automatic cloud sync is active on this device.'
+          : 'Sign in once on each device to keep progress in sync.';
       }
     }
 
@@ -659,6 +668,7 @@
     initTheme,
     getThemePreference,
     applyThemePreference,
+    toggleThemePreference,
     getAuth,
     updateSyncIndicators,
     syncWithNeon,

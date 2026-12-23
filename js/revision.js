@@ -52,9 +52,10 @@
           </div>
           <ul class="toc-list" id="desktopTocList"></ul>
           <div class="rail-footer">
-            <div class="rail-stat">C.Q.s solved: <strong id="railCQStat">0/${ch.conceptQuestions.length}</strong></div>
-            <button type="button" class="btn btn-sm ${savedOnlyMode ? 'btn-primary' : ''}" id="savedFilterBtn">
-              <span>★ Saved (<span id="savedCountTxt">${(st.bookmarks || []).length}</span>)</span>
+            <div class="rail-stat"><span>Checks solved</span><strong id="railCQStat">0/${ch.conceptQuestions.length}</strong></div>
+            <button type="button" class="btn btn-sm ${savedOnlyMode ? 'btn-primary' : 'btn-subtle'}" id="savedFilterBtn">
+              <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5-4.8-4.6 6.6-.9z"/></svg>
+              <span>Saved (<span id="savedCountTxt">${(st.bookmarks || []).length}</span>)</span>
             </button>
             <button type="button" class="btn btn-sm" id="railStartTestBtn">Start ${ch.mockQuestions.length}Q Test</button>
           </div>
@@ -66,7 +67,9 @@
 
     document.getElementById('savedFilterBtn').addEventListener('click', () => {
       savedOnlyMode = !savedOnlyMode;
-      document.getElementById('savedFilterBtn').classList.toggle('btn-primary', savedOnlyMode);
+      const sfBtn = document.getElementById('savedFilterBtn');
+      sfBtn.classList.toggle('btn-primary', savedOnlyMode);
+      sfBtn.classList.toggle('btn-subtle', !savedOnlyMode);
       renderStage();
       renderOutline();
     });
@@ -128,7 +131,10 @@
         }
         savedOnlyMode = false;
         const sf = document.getElementById('savedFilterBtn');
-        if (sf) sf.classList.remove('btn-primary');
+        if (sf) {
+          sf.classList.remove('btn-primary');
+          sf.classList.add('btn-subtle');
+        }
         goToSection(target);
         const det = document.getElementById('mobileToc');
         if (det) det.open = false;
@@ -143,7 +149,7 @@
     if (rq) rq.textContent = `${Object.keys(st.cqAttempts || {}).length}/${chapter.conceptQuestions.length}`;
     if (sc) sc.textContent = String((st.bookmarks || []).length);
     if (ml) ml.textContent = savedOnlyMode
-      ? `★ Saved (${(st.bookmarks || []).length})`
+      ? `Saved (${(st.bookmarks || []).length})`
       : `Part ${currentIdx + 1} of ${chapter.sections.length}`;
   }
 
@@ -264,7 +270,9 @@
       wireCQInteractions(stage);
       document.getElementById('exitSavedBtn').addEventListener('click', () => {
         savedOnlyMode = false;
-        document.getElementById('savedFilterBtn').classList.remove('btn-primary');
+        const sfBtn = document.getElementById('savedFilterBtn');
+        sfBtn.classList.remove('btn-primary');
+        sfBtn.classList.add('btn-subtle');
         renderOutline();
         renderStage();
       });
@@ -303,7 +311,7 @@
           <figure class="chem-frame is-zoomable" title="Click to enlarge">
             <img class="chem-img" src="${im.src}" alt="${im.caption || 'Structure'}" />
             ${im.caption ? `<figcaption class="chem-caption">${im.caption}</figcaption>` : ''}
-            <span class="zoom-hint">⤢ Click to zoom</span>
+            <span class="zoom-hint"><svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg> Click to zoom</span>
           </figure>
         `).join('')}</div>`;
       } else if (b.type === 'table') {
@@ -324,7 +332,7 @@
         blocksHtml += `<div class="drills-grid ${singleCls}">${b.items.map((d) => `
           <div class="drill-card ${d.img ? 'has-img' : ''}">
             <div class="drill-prompt">${d.prompt}</div>
-            ${d.img ? `<div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${d.img}" alt="Drill structure" /><span class="zoom-hint">⤢ Click to zoom</span></div>` : ''}
+            ${d.img ? `<div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${d.img}" alt="Drill structure" /><span class="zoom-hint"><svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg> Click to zoom</span></div>` : ''}
             <div class="drill-footer">
               <button type="button" class="btn btn-sm drill-toggle">Show Solution</button>
             </div>
@@ -425,8 +433,8 @@
           : `<span class="pill pill-bad">✗ Answer: (${cq.answer + 1})</span>`);
 
     const qMedia = cq.img
-      ? `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${cq.img}" alt="C.Q. ${cq.id} structure" /><span class="zoom-hint">⤢ Click to zoom</span></div></div>`
-      : (cq.svg ? `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge">${renderSvg(cq.svg)}<span class="zoom-hint">⤢ Click to zoom</span></div></div>` : '');
+      ? `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${cq.img}" alt="C.Q. ${cq.id} structure" /><span class="zoom-hint"><svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg> Click to zoom</span></div></div>`
+      : (cq.svg ? `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge">${renderSvg(cq.svg)}<span class="zoom-hint"><svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg> Click to zoom</span></div></div>` : '');
 
     return `
       <div class="q-card ${inline ? 'inline-cq' : ''}" data-cqid="${cq.id}">
@@ -447,7 +455,7 @@
         <div class="options-grid ${hasImages ? 'has-images' : ''}">${optsHtml}</div>
 
         <div class="q-footer">
-          <button type="button" class="btn btn-sm cq-toggle-sol">Show Solution</button>
+          <button type="button" class="btn btn-sm btn-subtle cq-toggle-sol">Show Solution</button>
           <button type="button" class="btn btn-sm btn-ghost cq-clear">Clear</button>
         </div>
 

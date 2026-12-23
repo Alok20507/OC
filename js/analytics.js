@@ -201,13 +201,13 @@
         const isBm = mockBms.has(q.id);
 
         let mediaHtml = '';
-        if (q.img) mediaHtml = `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${q.img}" alt="Q${q.id}" /><span class="zoom-hint">⤢ Click to zoom</span></div></div>`;
+        if (q.img) mediaHtml = `<div class="q-media"><div class="chem-frame is-zoomable" title="Click to enlarge"><img class="chem-img" src="${q.img}" alt="Q${q.id}" /><span class="zoom-hint"><svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg> Click to zoom</span></div></div>`;
         else if (q.imgs && q.imgs.length) {
           mediaHtml = `<div class="img-gallery pair">${q.imgs.map((im) => `
             <figure class="chem-frame is-zoomable" title="Click to enlarge">
               <img class="chem-img" src="${im.src}" alt="${im.caption || ''}" />
               ${im.caption ? `<figcaption class="chem-caption">${im.caption}</figcaption>` : ''}
-              <span class="zoom-hint">⤢ Click to zoom</span>
+              <span class="zoom-hint"><svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg> Click to zoom</span>
             </figure>
           `).join('')}</div>`;
         }
@@ -298,8 +298,8 @@
         <circle cx="66" cy="66" r="${radius}" fill="none" stroke="var(--ok)" stroke-width="14" stroke-dasharray="${cLen} ${circ}" transform="rotate(-90 66 66)" />
         <circle cx="66" cy="66" r="${radius}" fill="none" stroke="var(--bad)" stroke-width="14" stroke-dasharray="${wLen} ${circ}" stroke-dashoffset="${-cLen}" transform="rotate(-90 66 66)" />
         <circle cx="66" cy="66" r="${radius}" fill="none" stroke="var(--line)" stroke-width="14" stroke-dasharray="${sLen} ${circ}" stroke-dashoffset="${-(cLen + wLen)}" transform="rotate(-90 66 66)" />
-        <text x="66" y="62" text-anchor="middle" fill="var(--ink)" font-size="20" font-weight="700" font-family="-apple-system, sans-serif">${r.accuracy}%</text>
-        <text x="66" y="79" text-anchor="middle" fill="var(--ink-3)" font-size="10.5" font-weight="500" font-family="-apple-system, sans-serif">Accuracy</text>
+        <text x="66" y="62" text-anchor="middle" fill="var(--ink)" font-size="21" font-weight="700" font-family="var(--font-display)">${r.accuracy}%</text>
+        <text x="66" y="79" text-anchor="middle" fill="var(--ink-3)" font-size="10.5" font-weight="500" font-family="var(--font)">Accuracy</text>
       </svg>
     `;
   }
@@ -323,19 +323,19 @@
       const y = topPad + plotH - bh;
       const fill = d.status === 'correct' ? 'var(--ok)' : (d.status === 'incorrect' ? 'var(--bad)' : 'var(--line)');
       const lbl = (i === 0 || (i + 1) % 5 === 0 || i === n - 1)
-        ? `<text x="${x + barW / 2}" y="${h - 4}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${d.qId}</text>`
+        ? `<text x="${x + barW / 2}" y="${h - 4}" text-anchor="middle" font-size="9" font-family="var(--mono)" fill="var(--ink-3)">${d.qId}</text>`
         : '';
-      return `<g><rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="2" fill="${fill}"><title>Q${d.qId}: ${sec}s (${d.status})</title></rect>${lbl}</g>`;
+      return `<g><rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="3" fill="${fill}"><title>Q${d.qId}: ${sec}s (${d.status})</title></rect>${lbl}</g>`;
     }).join('');
 
     return `
       <div class="table-scroll">
         <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;max-inline-size:100%;">
           <line x1="36" y1="${y60}" x2="${w - 6}" y2="${y60}" stroke="var(--ink-3)" stroke-dasharray="3 3" stroke-width="1" opacity="0.55" />
-          ${show60Lbl ? `<text x="31" y="${y60 + 3}" text-anchor="end" font-size="9" fill="var(--ink-3)">60s</text>` : ''}
+          ${show60Lbl ? `<text x="31" y="${y60 + 3}" text-anchor="end" font-size="9" font-family="var(--mono)" fill="var(--ink-3)">60s</text>` : ''}
           <line x1="36" y1="${topPad + plotH}" x2="${w - 6}" y2="${topPad + plotH}" stroke="var(--line)" stroke-width="1" />
-          <text x="31" y="${topPad + 5}" text-anchor="end" font-size="9" fill="var(--ink-3)">${maxSec}s</text>
-          <text x="31" y="${topPad + plotH}" text-anchor="end" font-size="9" fill="var(--ink-3)">0s</text>
+          <text x="31" y="${topPad + 5}" text-anchor="end" font-size="9" font-family="var(--mono)" fill="var(--ink-3)">${maxSec}s</text>
+          <text x="31" y="${topPad + plotH}" text-anchor="end" font-size="9" font-family="var(--mono)" fill="var(--ink-3)">0s</text>
           ${bars}
         </svg>
       </div>
