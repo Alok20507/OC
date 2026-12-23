@@ -455,8 +455,11 @@
         <div class="options-grid ${hasImages ? 'has-images' : ''}">${optsHtml}</div>
 
         <div class="q-footer">
-          <button type="button" class="btn btn-sm btn-subtle cq-toggle-sol">Show Solution</button>
-          <button type="button" class="btn btn-sm btn-ghost cq-clear">Clear</button>
+          <div class="q-footer-left">
+            <button type="button" class="btn btn-sm btn-subtle cq-toggle-sol" ${savedChoice === null ? 'disabled aria-disabled="true" title="Select an option first"' : ''}>Show Solution</button>
+            <span class="cq-sol-hint${savedChoice === null ? '' : ' hidden'}">Select an option to unlock solution</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost cq-clear" ${savedChoice === null ? 'disabled aria-disabled="true"' : ''}>Clear</button>
         </div>
 
         <div class="solution-box">
@@ -492,6 +495,11 @@
       const solBtn = card.querySelector('.cq-toggle-sol');
       const solBox = card.querySelector('.solution-box');
       solBtn.addEventListener('click', () => {
+        const stNow = HubStorage.getChapterState(chapter.id);
+        if (!stNow.cqAttempts || stNow.cqAttempts[cqId] === undefined) {
+          HubStorage.showToast('Select an option first to unlock the solution');
+          return;
+        }
         const open = solBox.classList.toggle('open');
         solBtn.textContent = open ? 'Hide Solution' : 'Show Solution';
       });
@@ -536,6 +544,28 @@
     if (chosen === null) fb.innerHTML = '';
     else if (chosen === cq.answer) fb.innerHTML = `<span class="pill pill-ok">✓ Correct</span>`;
     else fb.innerHTML = `<span class="pill pill-bad">✗ Answer: (${cq.answer + 1})</span>`;
+
+    const locked = chosen === null;
+    const solBtn = card.querySelector('.cq-toggle-sol');
+    const clearBtn = card.querySelector('.cq-clear');
+    const hint = card.querySelector('.cq-sol-hint');
+    const solBox = card.querySelector('.solution-box');
+    if (solBtn) {
+      solBtn.disabled = locked;
+      solBtn.setAttribute('aria-disabled', String(locked));
+      if (locked) {
+        solBtn.title = 'Select an option first';
+        solBtn.textContent = 'Show Solution';
+      } else {
+        solBtn.removeAttribute('title');
+      }
+    }
+    if (clearBtn) {
+      clearBtn.disabled = locked;
+      clearBtn.setAttribute('aria-disabled', String(locked));
+    }
+    if (hint) hint.classList.toggle('hidden', !locked);
+    if (solBox && locked) solBox.classList.remove('open');
   }
 
   window.RevisionModule = { renderRevision };

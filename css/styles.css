@@ -1495,6 +1495,17 @@
     padding-block-start: 0.95rem;
     border-block-start: 1px solid var(--line-2);
   }
+  .q-footer-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+  .cq-sol-hint {
+    font-size: 0.76rem;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
 
   /* Solution box */
   .solution-box {
