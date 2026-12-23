@@ -30,5 +30,21 @@ window.ORGANIC_HUB_CHAPTERS = [
     },
     tags: ['Class 11', 'High Weightage', 'PYQs'],
     accent: '#000000'
+  },
+  {
+    id: '03-isomerism',
+    number: '03',
+    title: 'Isomerism',
+    subtitle: 'Class 11 · Organic Chemistry',
+    description: 'Structural (chain, position, metamerism, functional, tautomerism, ring-chain), G.I. (cis/trans, E/Z, CIP), optical activity, R/S, D/L, meso & conformations.',
+    dataFile: 'data/ch03-isomerism.js',
+    stats: {
+      topics: 14,
+      conceptQuestions: 43,
+      mockQuestions: 50,
+      maxMarks: 200
+    },
+    tags: ['Class 11', 'High Weightage', 'PYQs'],
+    accent: '#000000'
   }
 ];

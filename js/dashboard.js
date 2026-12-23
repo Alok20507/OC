@@ -139,11 +139,12 @@
       grid.appendChild(card);
     });
 
+    const nextNum = String(chapters.length + 1).padStart(2, '0');
     const nextCard = document.createElement('article');
     nextCard.className = 'chapter-card placeholder';
     nextCard.innerHTML = `
-      <span class="eyebrow">Chapter 03</span>
-      <h3 class="ch-title">Ready for Chapter 03</h3>
+      <span class="eyebrow">Chapter ${nextNum}</span>
+      <h3 class="ch-title">Ready for Chapter ${nextNum}</h3>
       <p class="ch-desc">
         Structured for multi-chapter growth. Add the next chapter data file, assets folder, and one entry in <code>data/chapters.js</code>.
       </p>
