@@ -128,6 +128,7 @@
       const revBtnLabel = secDone === 0 ? 'Start Revision' : (allRevised ? 'Revise Again' : 'Continue Revision');
 
       const auxButtons = [
+        ch.stats.selfAssessment ? `<a class="btn btn-sm btn-subtle" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=self-assessment">${ch.stats.selfAssessment} Fill-Box</a>` : '',
         hasWrong ? `<a class="btn btn-sm btn-subtle" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=test&retry=wrong">Retry Wrong</a>` : '',
         bmCount ? `<a class="btn btn-sm btn-subtle" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=revision&filter=saved">${STAR_ICO} Saved (${bmCount})</a>` : '',
         st.lastTestResult ? `<a class="btn btn-sm btn-subtle" href="chapter.html?ch=${encodeURIComponent(ch.id)}&mode=results">Analytics</a>` : '',
@@ -147,7 +148,7 @@
             <span class="pill ${allRevised ? 'pill-ok' : ''}">${allRevised ? 'Completed' : `${secDone} / ${ch.stats.topics} parts`}</span>
           </div>
           <h3 class="ch-title">${ch.title}</h3>
-          <div class="ch-sub">${ch.stats.topics} concepts · ${ch.stats.conceptQuestions} concept checks · ${ch.stats.mockQuestions} mock Qs</div>
+          <div class="ch-sub">${ch.stats.topics} concepts · ${ch.stats.conceptQuestions} checks${ch.stats.selfAssessment ? ` · ${ch.stats.selfAssessment} fill-box` : ''} · ${ch.stats.mockQuestions} mock Qs</div>
         </div>
         <p class="ch-desc">${ch.description}</p>
         <div class="ch-bottom">

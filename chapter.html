@@ -34,6 +34,7 @@
 
       <nav class="seg-nav" aria-label="Workspace mode">
         <button type="button" class="seg-tab active" data-mode="revision">Revision</button>
+        <button type="button" class="seg-tab hidden" data-mode="self-assessment" id="saNavTab">48 Fill-Box</button>
         <button type="button" class="seg-tab" data-mode="test">Mock Test</button>
         <button type="button" class="seg-tab" data-mode="results">Results</button>
       </nav>
@@ -64,6 +65,7 @@
     </div>
 
     <div id="revisionView" class="hidden"></div>
+    <div id="selfAssessmentView" class="hidden"></div>
     <div id="testView" class="hidden"></div>
     <div id="resultsView" class="hidden"></div>
   </main>
@@ -137,8 +139,10 @@
   <script src="js/chem-svg.js"></script>
   <script src="js/chem-svg-goc.js"></script>
   <script src="js/chem-svg-iso.js"></script>
+  <script src="js/chem-svg-hydro.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/revision.js"></script>
+  <script src="js/self-assessment.js"></script>
   <script src="js/test-engine.js"></script>
   <script src="js/analytics.js"></script>
   <script src="js/chapter-app.js"></script>

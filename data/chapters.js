@@ -46,5 +46,22 @@ window.ORGANIC_HUB_CHAPTERS = [
     },
     tags: ['Class 11', 'High Weightage', 'PYQs'],
     accent: '#248a3d'
+  },
+  {
+    id: '04-hydrocarbons',
+    number: '04',
+    title: 'Hydrocarbons',
+    subtitle: 'Class 11 · Organic Chemistry',
+    description: 'Alkanes, alkenes, alkynes & benzene: preparations, E1/E2, Markovnikov/peroxide, ozonolysis, EAS, plus 48 Fill-the-Box reaction drills & 50 MCQs.',
+    dataFile: 'data/ch04-hydrocarbons.js',
+    stats: {
+      topics: 7,
+      conceptQuestions: 60,
+      selfAssessment: 48,
+      mockQuestions: 50,
+      maxMarks: 200
+    },
+    tags: ['Class 11', 'High Weightage', 'PYQs'],
+    accent: '#b25000'
   }
 ];

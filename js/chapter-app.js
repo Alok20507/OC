@@ -44,6 +44,13 @@
     document.title = `Ch ${currentChapter.number}: ${currentChapter.title} — Organic Revision`;
     document.getElementById('navChapterTitle').textContent = `Ch ${currentChapter.number} · ${currentChapter.title}`;
 
+    const hasSA = Boolean(currentChapter.selfAssessment && currentChapter.selfAssessment.length);
+    const saTab = document.getElementById('saNavTab');
+    if (saTab) {
+      saTab.classList.toggle('hidden', !hasSA);
+      if (hasSA) saTab.textContent = `${currentChapter.selfAssessment.length} Fill-Box`;
+    }
+
     const savedOnly = params.get('filter') === 'saved';
     RevisionModule.renderRevision(currentChapter, () => switchMode('test'), { savedOnly });
 
@@ -99,11 +106,15 @@
     });
 
     document.getElementById('revisionView').classList.toggle('hidden', mode !== 'revision');
+    const saView = document.getElementById('selfAssessmentView');
+    if (saView) saView.classList.toggle('hidden', mode !== 'self-assessment');
     document.getElementById('testView').classList.toggle('hidden', mode !== 'test');
     document.getElementById('resultsView').classList.toggle('hidden', mode !== 'results');
     document.getElementById('revProgressStrip').classList.toggle('hidden', mode !== 'revision');
 
-    if (mode === 'test') {
+    if (mode === 'self-assessment' && window.SelfAssessmentModule) {
+      SelfAssessmentModule.renderSelfAssessment(currentChapter);
+    } else if (mode === 'test') {
       TestEngine.initTestIntro(currentChapter, (result) => {
         switchMode('results', null, result);
       }, customSubset, testOpts);
