@@ -61,6 +61,10 @@
   --ch2-d: #32ade6;
   --ch3-l: #248a3d;
   --ch3-d: #30d158;
+  --ch4-l: #b25000;
+  --ch4-d: #ff9f0a;
+  --ch5-l: #c93b52;
+  --ch5-d: #ff6482;
 
   --cta-bg-l: #0071e3;
   --cta-bg-d: #0a84ff;
@@ -129,6 +133,8 @@
   --ch1: var(--ch1-l);
   --ch2: var(--ch2-l);
   --ch3: var(--ch3-l);
+  --ch4: var(--ch4-l);
+  --ch5: var(--ch5-l);
   --star: var(--star-l);
   --star-bg: var(--star-bg-l);
   --star-line: var(--star-line-l);
@@ -168,6 +174,8 @@
     --ch1: var(--ch1-d);
     --ch2: var(--ch2-d);
     --ch3: var(--ch3-d);
+    --ch4: var(--ch4-d);
+    --ch5: var(--ch5-d);
     --star: var(--star-d);
     --star-bg: var(--star-bg-d);
     --star-line: var(--star-line-d);
@@ -208,6 +216,8 @@
     --ch1: light-dark(var(--ch1-l), var(--ch1-d));
     --ch2: light-dark(var(--ch2-l), var(--ch2-d));
     --ch3: light-dark(var(--ch3-l), var(--ch3-d));
+    --ch4: light-dark(var(--ch4-l), var(--ch4-d));
+    --ch5: light-dark(var(--ch5-l), var(--ch5-d));
     --star: light-dark(var(--star-l), var(--star-d));
     --star-bg: light-dark(var(--star-bg-l), var(--star-bg-d));
     --star-line: light-dark(var(--star-line-l), var(--star-line-d));
@@ -753,6 +763,8 @@
   .chapter-card[data-ch="01-iupac"] { --ch-accent: var(--ch1); }
   .chapter-card[data-ch="02-goc"] { --ch-accent: var(--ch2); }
   .chapter-card[data-ch="03-isomerism"] { --ch-accent: var(--ch3); }
+  .chapter-card[data-ch="04-hydrocarbons"] { --ch-accent: var(--ch4); }
+  .chapter-card[data-ch="05-haloalkanes"] { --ch-accent: var(--ch5); }
 
   .ch-top { display: flex; flex-direction: column; gap: 0.35rem; }
   .ch-meta-row {

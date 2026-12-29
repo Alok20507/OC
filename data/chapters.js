@@ -63,5 +63,21 @@ window.ORGANIC_HUB_CHAPTERS = [
     },
     tags: ['Class 11', 'High Weightage', 'PYQs'],
     accent: '#b25000'
+  },
+  {
+    id: '05-haloalkanes',
+    number: '05',
+    title: 'Haloalkanes & Haloarenes',
+    subtitle: 'Class 12 · Organic Chemistry',
+    description: 'Classification, SN1 vs SN2, preparations from alcohols/alkenes, Finkelstein & Swarts, ambident Nu, elimination, Wurtz/Grignard, Sandmeyer, EAS, ArSN2 & polyhalogens.',
+    dataFile: 'data/ch05-haloalkanes.js',
+    stats: {
+      topics: 12,
+      conceptQuestions: 76,
+      mockQuestions: 50,
+      maxMarks: 200
+    },
+    tags: ['Class 12', 'High Weightage', 'PYQs'],
+    accent: '#c93b52'
   }
 ];
