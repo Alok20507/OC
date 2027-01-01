@@ -79,5 +79,22 @@ window.ORGANIC_HUB_CHAPTERS = [
     },
     tags: ['Class 12', 'High Weightage', 'PYQs'],
     accent: '#c93b52'
+  },
+  {
+    id: '06-alcohols',
+    number: '06',
+    title: 'Alcohols, Phenols & Ethers',
+    subtitle: 'Class 12 · Organic Chemistry',
+    description: 'Classification, alkene hydration (acid/HBO/OMDM), hydride reduction, Grignard, Lucas/Victor Meyer, Dow & cumene, Kolbe, Reimer–Tiemann, Williamson, HX cleavage & anisole EAS.',
+    dataFile: 'data/ch06-alcohols.js',
+    stats: {
+      topics: 12,
+      conceptQuestions: 71,
+      selfAssessment: 50,
+      mockQuestions: 50,
+      maxMarks: 200
+    },
+    tags: ['Class 12', 'High Weightage', 'PYQs'],
+    accent: '#6e56cf'
   }
 ];

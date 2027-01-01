@@ -108,7 +108,7 @@
       resetBtn.addEventListener('click', async () => {
         const ok = await HubStorage.confirmDialog({
           title: 'Reset Self Assessment progress?',
-          message: 'This clears your Done checkmarks for the 48 Fill-the-Box reactions only.',
+          message: `This clears your Done checkmarks for the ${items.length} Fill-the-Box reactions only.`,
           confirmLabel: 'Reset Done'
         });
         if (!ok) return;
